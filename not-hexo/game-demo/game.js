@@ -11,12 +11,43 @@ const screens = {
   knowledge: $('knowledge-screen'),
   result: $('result-screen'),
 };
+const touchControls = $('touch-controls');
 function showScreen(name) {
   for (const k in screens) screens[k].classList.toggle('hidden', k !== name);
 }
 function hideAllScreens() {
   for (const k in screens) screens[k].classList.add('hidden');
 }
+function showTouchControls(show) {
+  touchControls.classList.toggle('hidden', !show);
+}
+
+// ===== 舞台适配：竖屏手机整体旋转 90° 横屏铺满 =====
+const stage = $('game-stage');
+const STAGE_W = 960, STAGE_H = 540;
+function isTouchDevice() {
+  return window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+}
+function fitStage() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const rotate = vh > vw && isTouchDevice();   // 竖屏手机 → 旋转 90°
+  let s;
+  if (rotate) {
+    // 旋转后视觉尺寸为 STAGE_H*s × STAGE_W*s，需塞进 vw × vh
+    s = Math.min(vw / STAGE_H, vh / STAGE_W);
+    stage.style.transform = 'rotate(90deg) scale(' + s + ')';
+  } else {
+    // 横屏/桌面：等比缩放不旋转
+    s = Math.min(1, vw / STAGE_W, vh / STAGE_H);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  // 绕舞台中心变换，把中心对齐屏幕中心
+  stage.style.left = (vw / 2 - STAGE_W / 2) + 'px';
+  stage.style.top = (vh / 2 - STAGE_H / 2) + 'px';
+}
+window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', fitStage);
+fitStage();
 
 // ===== 状态 =====
 const S = { MENU:0, CONFIRM:1, KNOWLEDGE:2, PLAY:3, RESULT:4 };
@@ -88,11 +119,13 @@ function startGame(tutorial) {
   L.barriers.forEach(b => { b.passed = false; b.thinnedUntil = 0; });
   state = S.PLAY;
   hideAllScreens();
+  showTouchControls(true);
 }
 
 function lose(reason) {
   G.loseReason = reason;
   state = S.RESULT;
+  showTouchControls(false);
   showResult('lose');
 }
 
@@ -112,6 +145,7 @@ function showResult(kind) {
     sub.textContent = '（演示版）进度已存档，请回到AI教材页面继续等待生成。';
   }
   state = S.RESULT;
+  showTouchControls(false);
   showScreen('result');
 }
 
@@ -150,7 +184,7 @@ window.addEventListener('keydown', e => {
   if (state === S.PLAY) {
     if (e.code === 'KeyJ') useField();
     if (e.code === 'KeyK') fireIon();
-    if (e.code === 'Escape') { state = S.MENU; showScreen('menu'); }
+    if (e.code === 'Escape') { state = S.MENU; showTouchControls(false); showScreen('menu'); }
   }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -163,7 +197,33 @@ $('btn-direct').onclick = () => startGame(false);
 $('btn-cancel').onclick = () => { state = S.MENU; showScreen('menu'); };
 $('btn-knowledge-back').onclick = () => { state = S.MENU; showScreen('menu'); };
 $('btn-retry').onclick = () => startGame(tutorialMode);
-$('btn-result-menu').onclick = () => { state = S.MENU; showScreen('menu'); };
+$('btn-result-menu').onclick = () => { state = S.MENU; showTouchControls(false); showScreen('menu'); };
+
+// ===== 移动端触控按键 =====
+function bindHold(el, key) {
+  const on = e => { e.preventDefault(); keys[key] = true; el.classList.add('pressed'); };
+  const off = e => { e.preventDefault(); keys[key] = false; el.classList.remove('pressed'); };
+  el.addEventListener('touchstart', on, { passive: false });
+  el.addEventListener('touchend', off, { passive: false });
+  el.addEventListener('touchcancel', off, { passive: false });
+  el.addEventListener('mousedown', on);
+  el.addEventListener('mouseup', off);
+  el.addEventListener('mouseleave', off);
+}
+bindHold($('tc-up'), 'KeyW');
+bindHold($('tc-down'), 'KeyS');
+$('tc-field').addEventListener('touchstart', e => { e.preventDefault(); useField(); }, { passive: false });
+$('tc-field').addEventListener('mousedown', e => { e.preventDefault(); useField(); });
+$('tc-ion').addEventListener('touchstart', e => { e.preventDefault(); fireIon(); }, { passive: false });
+$('tc-ion').addEventListener('mousedown', e => { e.preventDefault(); fireIon(); });
+$('tc-menu').addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (state === S.PLAY) { state = S.MENU; showTouchControls(false); showScreen('menu'); }
+}, { passive: false });
+$('tc-menu').addEventListener('mousedown', e => {
+  e.preventDefault();
+  if (state === S.PLAY) { state = S.MENU; showTouchControls(false); showScreen('menu'); }
+});
 
 // ===== 更新 =====
 function update(dt, t) {
@@ -455,11 +515,13 @@ function drawHUD(t) {
     ctx.textAlign = 'left';
   }
 
-  ctx.fillStyle = 'rgba(154,167,217,0.8)';
-  ctx.font = '13px sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText('按ESC返回主菜单', CW - 16, 28);
-  ctx.textAlign = 'left';
+  if (!isTouchDevice()) {
+    ctx.fillStyle = 'rgba(154,167,217,0.8)';
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('按ESC返回主菜单', CW - 16, 28);
+    ctx.textAlign = 'left';
+  }
 }
 
 function drawIdle(t) {

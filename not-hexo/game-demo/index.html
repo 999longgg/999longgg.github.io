@@ -9,8 +9,33 @@
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { width:100%; height:100%; background:var(--bg); color:var(--text);
     font-family:"Microsoft YaHei","PingFang SC",sans-serif; overflow:hidden; }
-  #app { position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+  #app { position:relative; width:100%; height:100%; overflow:hidden; }
+  /* 舞台：canvas 与触控按键一起旋转/缩放，保证按键始终与画面坐标系对齐 */
+  #game-stage { position:absolute; left:0; top:0; width:960px; height:540px;
+    transform-origin:center center; }
   canvas { display:block; background:#070b1c; box-shadow:0 0 40px rgba(77,163,255,.25); }
+
+  /* ===== 移动端触控按键 ===== */
+  #touch-controls { position:absolute; inset:0; z-index:5; pointer-events:none; }
+  .tc-group { position:absolute; bottom:56px; display:flex; flex-direction:column; gap:16px; pointer-events:none; }
+  .tc-left  { left:96px; }
+  .tc-right { right:96px; }
+  .tc-btn {
+    width:72px; height:72px; border-radius:50%;
+    background:rgba(20,27,61,0.55); border:2px solid var(--accent);
+    color:var(--text); font-size:26px; display:flex; align-items:center; justify-content:center;
+    pointer-events:auto; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+    touch-action:none;
+  }
+  .tc-btn:active, .tc-btn.pressed { background:var(--accent); color:#070b1c; }
+  .tc-btn.skill { width:64px; height:64px; font-size:20px; font-weight:bold; }
+  .tc-btn { position:relative; }
+  /* 移动端返回主菜单的小按钮（对应桌面端的 ESC） */
+  .tc-menu-btn { position:absolute; top:18px; right:24px; width:56px; height:56px; border-radius:50%;
+    background:rgba(20,27,61,0.55); border:2px solid #9aa7d9; color:#9aa7d9; font-size:22px;
+    display:flex; align-items:center; justify-content:center; pointer-events:auto;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  .tc-menu-btn:active { background:#9aa7d9; color:#070b1c; }
   .screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
     justify-content:center; gap:22px; background:rgba(7,11,28,.92); z-index:10; }
   .hidden { display:none !important; }
@@ -26,16 +51,36 @@
   #knowledge p { margin:6px 0; }
   .result-title { font-size:40px; letter-spacing:4px; }
   .win { color:#7dff9e; } .lose { color:#ff7d7d; }
+
+  /* 移动端提示：仅触屏设备显示 */
+  .mobile-hint { display:none; font-size:13px; color:#ffd94d; }
+  @media (pointer: coarse) { .mobile-hint { display:block; } }
 </style>
 </head>
 <body>
 <div id="app">
-  <canvas id="game" width="960" height="540"></canvas>
+  <div id="game-stage">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <!-- 移动端触控按键（关卡页面显示） -->
+    <div id="touch-controls" class="hidden">
+      <div class="tc-group tc-left">
+        <div class="tc-btn" id="tc-up">▲</div>
+        <div class="tc-btn" id="tc-down">▼</div>
+      </div>
+      <div class="tc-group tc-right">
+        <div class="tc-btn skill" id="tc-field">J</div>
+        <div class="tc-btn skill" id="tc-ion">K</div>
+      </div>
+      <div class="tc-menu-btn" id="tc-menu">✕</div>
+    </div>
+  </div>
 
   <!-- 主菜单 -->
   <div id="menu-screen" class="screen">
     <h1>电子大冒险</h1>
     <div class="sub">强激光场中的隧穿电离 · 电场加速 · 复合发光<br>（基于量子隧穿效应的像素风横板闯关 Demo）</div>
+    <div class="sub mobile-hint">📱 手机端会自动旋转为横屏，请将手机侧转握持</div>
     <button class="btn" id="btn-start">开始游戏</button>
     <button class="btn" id="btn-knowledge">知识讲解</button>
     <button class="btn" id="btn-back">返回AI教材</button>
