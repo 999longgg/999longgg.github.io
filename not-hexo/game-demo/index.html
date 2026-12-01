@@ -15,7 +15,7 @@
   /* 舞台：canvas 与触控按键一起旋转/缩放，保证按键始终与画面坐标系对齐 */
   #game-stage { position:absolute; left:0; top:0; width:960px; height:540px;
     transform-origin:center center; will-change:transform; }
-  canvas { display:block; background:#070b1c; touch-action:none;
+  canvas { display:block; width:960px; height:540px; background:#070b1c; touch-action:none;
     box-shadow:0 0 40px rgba(77,163,255,.25); }
 
   /* ===== 移动端触控按键 ===== */
@@ -63,7 +63,7 @@
 <body>
 <div id="app">
   <div id="game-stage">
-    <canvas id="game" width="960" height="540"></canvas>
+    <canvas id="game" width="1920" height="1080"></canvas>
 
     <!-- 移动端触控按键（关卡页面显示） -->
     <div id="touch-controls" class="hidden">
@@ -87,7 +87,7 @@
     <button class="btn" id="btn-start">开始游戏</button>
     <button class="btn" id="btn-knowledge">知识讲解</button>
     <button class="btn" id="btn-back">返回AI教材</button>
-    <div class="sub" style="font-size:12px;color:#5c6899">v3 · 单文件部署版</div>
+    <div class="sub" style="font-size:12px;color:#5c6899">v4 · 单文件部署版 · 桌面 1080p / 手机全屏横屏</div>
   </div>
 
   <!-- 模式选择 -->
@@ -133,7 +133,12 @@
 // ===== DOM =====
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-const CW = canvas.width, CH = canvas.height;
+// 逻辑分辨率 960×540；后备缓冲 2 倍（1920×1080），放大到 1080p 时依然清晰
+const CW = 960, CH = 540;
+const RS = 2;
+canvas.width = CW * RS;
+canvas.height = CH * RS;
+ctx.setTransform(RS, 0, 0, RS, 0, 0);
 const $ = id => document.getElementById(id);
 const screens = {
   menu: $('menu-screen'),
@@ -155,8 +160,8 @@ function showTouchControls(show) {
 // ===== 设备与视口 =====
 function isTouchDevice() {
   const ua = navigator.userAgent || '';
+  // 注意：不能用 'ontouchstart' in window 判断——桌面 Chrome 也会暴露这个属性
   return (navigator.maxTouchPoints || 0) > 0
-    || 'ontouchstart' in window
     || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
     || /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|MicroMessenger/i.test(ua);
 }
@@ -178,10 +183,11 @@ function fitStage() {
   let s, tf;
   if (portrait) {
     // 旋转后视觉尺寸为 STAGE_H*s × STAGE_W*s，需塞进 vw × vh
-    s = Math.min(vw / STAGE_H, vh / STAGE_W);
+    s = Math.min(2, vw / STAGE_H, vh / STAGE_W);
     tf = 'rotate(90deg) scale(' + s + ')';
   } else {
-    s = Math.min(1, vw / STAGE_W, vh / STAGE_H);
+    // 桌面/横屏：铺满窗口，最多放大到 2 倍（= 1920×1080），正好对应后备缓冲分辨率
+    s = Math.min(2, vw / STAGE_W, vh / STAGE_H);
     tf = 'scale(' + s + ')';
   }
   stage.style.transform = tf;
@@ -196,6 +202,39 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', fitS
 fitStage();
 setTimeout(fitStage, 60);
 setTimeout(fitStage, 350);
+
+// ===== 移动端全屏（进入页面即尝试，失败则由首次手势补触发） =====
+function lockLandscape() {
+  try {
+    const so = screen.orientation;
+    if (so && typeof so.lock === 'function') {
+      const p = so.lock('landscape');
+      if (p && p.catch) p.catch(() => {});
+    }
+  } catch (e) { /* 桌面端或不支持则忽略 */ }
+  fitStage();
+  setTimeout(fitStage, 200);
+}
+function tryEnterFullscreen() {
+  if (!isTouchDevice()) return;
+  const de = document.documentElement;
+  if (document.fullscreenElement || de.webkitFullscreenElement) { lockLandscape(); return; }
+  const req = de.requestFullscreen || de.webkitRequestFullscreen
+    || de.mozRequestFullScreen || de.msRequestFullscreen;
+  if (!req) return;                       // iOS Safari 不支持元素全屏，静默跳过
+  try {
+    const p = req.call(de, { navigationUI: 'hide' });
+    if (p && p.then) p.then(lockLandscape).catch(() => {});
+    else setTimeout(lockLandscape, 100);
+  } catch (e) { /* 非用户手势触发会被拒绝，等下一次手势 */ }
+}
+// 浏览器要求全屏必须由用户手势触发：首次触摸/点击时补一次
+['touchstart', 'pointerdown', 'click'].forEach(ev =>
+  window.addEventListener(ev, tryEnterFullscreen, { once: true, passive: true }));
+// 页面加载后先试一次（PWA/已授权等场景可行）
+window.addEventListener('load', () => setTimeout(tryEnterFullscreen, 0));
+document.addEventListener('fullscreenchange', () => { fitStage(); setTimeout(fitStage, 150); });
+document.addEventListener('webkitfullscreenchange', () => { fitStage(); setTimeout(fitStage, 150); });
 
 // ===== 状态 =====
 const S = { MENU:0, CONFIRM:1, KNOWLEDGE:2, PLAY:3, RESULT:4 };
@@ -268,7 +307,7 @@ function startGame(tutorial) {
   L.barriers.forEach(b => { b.passed = false; b.thinnedUntil = 0; });
   state = S.PLAY;
   hideAllScreens();
-  showTouchControls(true);
+  showTouchControls(isTouchDevice());
 }
 
 function lose(reason) {
