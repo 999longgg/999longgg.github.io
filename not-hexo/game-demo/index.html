@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电子大冒险 · 游戏Demo</title>
+<style>
+  :root { --bg:#0b1026; --panel:#141b3d; --accent:#4da3ff; --text:#e8ecff; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; background:var(--bg); color:var(--text);
+    font-family:"Microsoft YaHei","PingFang SC",sans-serif; overflow:hidden; }
+  #app { position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+  canvas { display:block; background:#070b1c; box-shadow:0 0 40px rgba(77,163,255,.25); }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:22px; background:rgba(7,11,28,.92); z-index:10; }
+  .hidden { display:none !important; }
+  h1 { font-size:42px; letter-spacing:6px; color:var(--accent); text-shadow:0 0 18px rgba(77,163,255,.6); }
+  .sub { color:#9aa7d9; font-size:14px; text-align:center; line-height:1.8; }
+  .btn { min-width:260px; padding:12px 28px; font-size:18px; color:var(--text); background:var(--panel);
+    border:1px solid var(--accent); border-radius:8px; cursor:pointer; transition:.15s; }
+  .btn:hover { background:var(--accent); color:#070b1c; }
+  .btn.small { min-width:160px; font-size:14px; }
+  #knowledge { width:min(760px, 90vw); max-height:72vh; overflow-y:auto; background:var(--panel);
+    border:1px solid #2a3568; border-radius:10px; padding:26px 34px; line-height:1.9; font-size:15px; }
+  #knowledge h2 { color:var(--accent); margin:16px 0 6px; font-size:19px; }
+  #knowledge p { margin:6px 0; }
+  .result-title { font-size:40px; letter-spacing:4px; }
+  .win { color:#7dff9e; } .lose { color:#ff7d7d; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game" width="960" height="540"></canvas>
+
+  <!-- 主菜单 -->
+  <div id="menu-screen" class="screen">
+    <h1>电子大冒险</h1>
+    <div class="sub">强激光场中的隧穿电离 · 电场加速 · 复合发光<br>（基于量子隧穿效应的像素风横板闯关 Demo）</div>
+    <button class="btn" id="btn-start">开始游戏</button>
+    <button class="btn" id="btn-knowledge">知识讲解</button>
+    <button class="btn" id="btn-back">返回AI教材</button>
+  </div>
+
+  <!-- 模式选择 -->
+  <div id="confirm-screen" class="screen hidden">
+    <h1 style="font-size:28px">选择模式</h1>
+    <button class="btn" id="btn-tutorial">进入教程</button>
+    <button class="btn" id="btn-direct">直接开始</button>
+    <button class="btn small" id="btn-cancel">取消</button>
+  </div>
+
+  <!-- 知识讲解 -->
+  <div id="knowledge-screen" class="screen hidden">
+    <div id="knowledge">
+      <h2>电子</h2>
+      <p>电子是带负电的基本粒子（电荷量 −e ≈ −1.6×10⁻¹⁹ C）。在强激光场中，原子中的电子可以被电离出来，成为自由电子。</p>
+      <h2>势垒与经典图像</h2>
+      <p>当粒子的能量低于势垒高度时，经典物理认为粒子不可能越过势垒，只能被反射回来。</p>
+      <h2>量子隧穿</h2>
+      <p>量子力学中，粒子具有波粒二象性，其波函数在势垒内部按指数衰减。只要势垒足够薄，波函数在势垒另一侧仍不为零，粒子就有一定的概率出现在另一侧——这就是量子隧穿效应。隧穿概率随势垒宽度和（势垒高度 − 粒子能量）的增大而指数下降。</p>
+      <p>本游戏中：势垒宽度 W0 ≤ W1（由电子当前能量算出）时，电子可发生隧穿；电子能量越低，W1 越大，越容易隧穿。</p>
+      <h2>强激光场三步模型</h2>
+      <p>1. 隧穿电离：强激光的电场倾斜原子的库仑势，势垒变薄，电子隧穿逃逸；<br>
+      2. 电场加速：自由电子被激光的电场加速，获得动能；<br>
+      3. 复合发光：电子在电场反向时被拉回，与母离子复合，释放光子。</p>
+      <h2>本游戏机制</h2>
+      <p>W/S 上下移动电子 · J 释放外加电场（使前方势垒变薄，限次）· K 与离子结合发射光子（消耗能量）· 拾取光子、穿过电场区域获得能量 · 避开杂质原子（接触即被捕获）· 到达终点与原子核结合即通关。</p>
+    </div>
+    <button class="btn small" id="btn-knowledge-back">返回主菜单</button>
+  </div>
+
+  <!-- 结果 -->
+  <div id="result-screen" class="screen hidden">
+    <div class="result-title" id="result-title"></div>
+    <div class="sub" id="result-sub"></div>
+    <button class="btn" id="btn-retry">再来一次</button>
+    <button class="btn small" id="btn-result-menu">返回主菜单</button>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
