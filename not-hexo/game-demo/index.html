@@ -6,62 +6,136 @@
 <meta name="format-detection" content="telephone=no">
 <title>电子大冒险 · 游戏Demo</title>
 <style>
-  :root { --bg:#0b1026; --panel:#141b3d; --accent:#4da3ff; --text:#e8ecff; }
+  /* 像素字体：融合像素 12px 比例版子集（assets/pixel.woff2），加载失败回退系统字体 */
+  @font-face {
+    font-family: 'Pixel';
+    src: url('assets/pixel.woff2') format('woff2');
+    font-display: swap;
+  }
+  :root { --bg:#0b1026; --panel:#141b3d; --accent:#4da3ff; --text:#e8ecff;
+    --edge:#2a3568; --deep:#070b1c; --hi:#7dc4ff; }
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { width:100%; height:100%; background:var(--bg); color:var(--text);
-    font-family:"Microsoft YaHei","PingFang SC",sans-serif; overflow:hidden;
+    font-family:'Pixel','Microsoft YaHei','PingFang SC',sans-serif; overflow:hidden;
     -webkit-text-size-adjust:100%; }
   #app { position:relative; width:100%; height:100%; height:100dvh; overflow:hidden; }
   /* 舞台：canvas 与触控按键一起旋转/缩放，保证按键始终与画面坐标系对齐 */
   #game-stage { position:absolute; left:0; top:0; width:960px; height:540px;
     transform-origin:center center; will-change:transform; }
   canvas { display:block; width:960px; height:540px; background:#070b1c; touch-action:none;
-    box-shadow:0 0 40px rgba(77,163,255,.25); }
+    box-shadow:0 0 40px rgba(77,163,255,.25); image-rendering:pixelated; }
 
-  /* ===== 移动端触控按键 ===== */
+  /* ===== 像素风公共件：硬边 + 阶梯缺口描边（box-shadow 四边外扩） ===== */
+  .px-border { border:none; border-radius:0;
+    box-shadow: 0 -4px 0 0 var(--edge), 0 4px 0 0 var(--edge),
+      -4px 0 0 0 var(--edge), 4px 0 0 0 var(--edge); }
+
+  /* ===== 移动端触控按键（像素方块） ===== */
   #touch-controls { position:absolute; inset:0; z-index:5; pointer-events:none; }
   .tc-group { position:absolute; bottom:56px; display:flex; flex-direction:column; gap:16px; pointer-events:none; }
   .tc-left  { left:96px; }
   .tc-right { right:96px; }
   .tc-btn {
-    width:72px; height:72px; border-radius:50%;
-    background:rgba(20,27,61,0.55); border:2px solid var(--accent);
-    color:var(--text); font-size:26px; display:flex; align-items:center; justify-content:center;
+    width:72px; height:72px; border-radius:0;
+    background:rgba(20,27,61,0.7); border:none;
+    box-shadow: 0 -3px 0 0 var(--accent), 0 3px 0 0 var(--accent),
+      -3px 0 0 0 var(--accent), 3px 0 0 0 var(--accent);
+    color:var(--text); font-size:24px; display:flex; align-items:center; justify-content:center;
     pointer-events:auto; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
-    touch-action:none;
+    touch-action:none; font-family:inherit;
   }
   .tc-btn:active, .tc-btn.pressed { background:var(--accent); color:#070b1c; }
-  .tc-btn.skill { width:64px; height:64px; font-size:20px; font-weight:bold; }
+  .tc-btn.skill { width:64px; height:64px; font-size:24px; }
   .tc-btn { position:relative; }
   /* 移动端返回主菜单的小按钮（对应桌面端的 ESC） */
-  .tc-menu-btn { position:absolute; top:18px; right:24px; width:56px; height:56px; border-radius:50%;
-    background:rgba(20,27,61,0.55); border:2px solid #9aa7d9; color:#9aa7d9; font-size:22px;
+  .tc-menu-btn { position:absolute; top:18px; right:24px; width:56px; height:56px; border-radius:0;
+    background:rgba(20,27,61,0.7); border:none;
+    box-shadow: 0 -3px 0 0 #9aa7d9, 0 3px 0 0 #9aa7d9, -3px 0 0 0 #9aa7d9, 3px 0 0 0 #9aa7d9;
+    color:#9aa7d9; font-size:24px;
     display:flex; align-items:center; justify-content:center; pointer-events:auto;
-    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none;
+    font-family:inherit; }
   .tc-menu-btn:active { background:#9aa7d9; color:#070b1c; }
+
+  /* 音效开关：视口右上角，始终可见（z 高于所有界面） */
+  #sound-btn { position:absolute; top:12px; right:12px; z-index:30;
+    padding:8px 12px; font-size:12px; font-family:inherit; cursor:pointer;
+    background:var(--panel); color:var(--text); border:none; border-radius:0;
+    box-shadow: 0 -3px 0 0 var(--accent), 0 3px 0 0 var(--accent),
+      -3px 0 0 0 var(--accent), 3px 0 0 0 var(--accent); }
+  #sound-btn:active { transform:translate(2px,2px); }
+  #sound-btn.off { color:#9aa7d9;
+    box-shadow: 0 -3px 0 0 var(--edge), 0 3px 0 0 var(--edge),
+      -3px 0 0 0 var(--edge), 3px 0 0 0 var(--edge); }
+
   .screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; gap:22px; background:rgba(7,11,28,.92); z-index:10; padding:24px; }
+    justify-content:center; gap:22px; z-index:10; padding:24px;
+    background:rgba(7,11,28,.9);
+    background-image:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px); }
   .hidden { display:none !important; }
-  h1 { font-size:42px; letter-spacing:6px; color:var(--accent); text-shadow:0 0 18px rgba(77,163,255,.6); }
-  .sub { color:#9aa7d9; font-size:14px; text-align:center; line-height:1.8; }
-  .btn { min-width:260px; padding:12px 28px; font-size:18px; color:var(--text); background:var(--panel);
-    border:1px solid var(--accent); border-radius:8px; cursor:pointer; transition:.15s; }
+  /* 界面入场：连续缓动上升 + 淡入，逐件错峰 */
+  .screen > * { animation:pix-in .45s cubic-bezier(.22,1,.36,1) backwards; }
+  .screen > *:nth-child(2) { animation-delay:.06s; }
+  .screen > *:nth-child(3) { animation-delay:.12s; }
+  .screen > *:nth-child(4) { animation-delay:.18s; }
+  .screen > *:nth-child(5) { animation-delay:.24s; }
+  .screen > *:nth-child(6) { animation-delay:.30s; }
+  @keyframes pix-in { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+  h1 { font-size:48px; letter-spacing:8px; color:var(--accent);
+    text-shadow:4px 4px 0 #101736; font-weight:normal; }
+  .sub { color:#9aa7d9; font-size:12px; text-align:center; line-height:1.9; }
+  .btn { min-width:260px; padding:12px 28px; font-size:24px; color:var(--text); background:var(--panel);
+    border:none; border-radius:0; cursor:pointer; margin:4px; font-family:inherit;
+    transition:background-color .12s linear, color .12s linear, transform .07s ease-out, box-shadow .07s ease-out;
+    box-shadow: 0 -4px 0 0 var(--accent), 0 4px 0 0 var(--accent),
+      -4px 0 0 0 var(--accent), 4px 0 0 0 var(--accent), 8px 8px 0 0 rgba(4,8,20,.55); }
   .btn:hover { background:var(--accent); color:#070b1c; }
-  .btn.small { min-width:160px; font-size:14px; }
+  .btn:active { transform:translate(4px,4px);
+    box-shadow: 0 -4px 0 0 var(--accent), 0 4px 0 0 var(--accent),
+      -4px 0 0 0 var(--accent), 4px 0 0 0 var(--accent); }
+  .btn.small { min-width:160px; font-size:12px; padding:10px 20px; }
+  .btn-sub { display:block; font-size:12px; color:#9aa7d9; margin-top:4px; }
+  .btn:hover .btn-sub { color:#070b1c; }
   #knowledge { width:min(760px, 90vw); max-height:72vh; overflow-y:auto; background:var(--panel);
-    border:1px solid #2a3568; border-radius:10px; padding:26px 34px; line-height:1.9; font-size:15px; }
-  #knowledge h2 { color:var(--accent); margin:16px 0 6px; font-size:19px; }
+    border:none; border-radius:0; padding:26px 34px; line-height:1.9; font-size:12px;
+    box-shadow: 0 -4px 0 0 var(--edge), 0 4px 0 0 var(--edge),
+      -4px 0 0 0 var(--edge), 4px 0 0 0 var(--edge);
+    scrollbar-width:thin; scrollbar-color:var(--accent) var(--deep); }
+  #knowledge::-webkit-scrollbar { width:12px; }
+  #knowledge::-webkit-scrollbar-track { background:var(--deep); }
+  #knowledge::-webkit-scrollbar-thumb { background:var(--accent); border:3px solid var(--deep); }
+  #knowledge::-webkit-scrollbar-thumb:hover { background:var(--hi); }
+  #knowledge h2 { color:var(--accent); margin:16px 0 6px; font-size:24px; font-weight:normal; }
   #knowledge p { margin:6px 0; }
-  .result-title { font-size:40px; letter-spacing:4px; }
+  .result-title { font-size:48px; letter-spacing:4px; text-shadow:4px 4px 0 rgba(4,8,20,.6); }
   .win { color:#7dff9e; } .lose { color:#ff7d7d; }
 
+  /* 教程机制介绍弹窗（暂停时覆盖在关卡画面上） */
+  #tutorial-popup { position:absolute; inset:0; z-index:8; display:flex; align-items:center;
+    justify-content:center; background:rgba(7,11,28,.6); padding:24px; }
+  .tp-panel { width:min(560px, 86vw); background:var(--panel); border:none; border-radius:0;
+    padding:24px 30px;
+    box-shadow: 0 -4px 0 0 var(--accent), 0 4px 0 0 var(--accent),
+      -4px 0 0 0 var(--accent), 4px 0 0 0 var(--accent), 8px 8px 0 0 rgba(4,8,20,.55); }
+  .tp-title { color:var(--accent); font-size:24px; margin-bottom:12px; }
+  .tp-text { font-size:12px; line-height:1.9; white-space:pre-line; margin-bottom:18px; }
+  .tp-panel .btn { display:block; margin:0 auto; }
+
+  /* 主菜单漂浮电子装饰 */
+  #menu-orb { position:absolute; top:16%; right:14%; width:64px; height:64px;
+    image-rendering:pixelated; will-change:transform;
+    animation:orb-bob 2.2s cubic-bezier(.45,0,.55,1) infinite alternate; }
+  @keyframes orb-bob { from { transform:translateY(4px); } to { transform:translateY(-10px); } }
+  @media (max-height:420px) { #menu-orb { display:none; } }
+
   /* 移动端提示：竖屏时显示 */
-  .mobile-hint { display:none; font-size:13px; color:#ffd94d; }
+  .mobile-hint { display:none; font-size:12px; color:#ffd94d; }
   @media (max-aspect-ratio: 3/4) { .mobile-hint { display:block; } }
 </style>
 </head>
 <body>
 <div id="app">
+  <button id="sound-btn" title="音效开关">音效：开</button>
   <div id="game-stage">
     <canvas id="game" width="1920" height="1080"></canvas>
 
@@ -75,26 +149,28 @@
         <div class="tc-btn skill" id="tc-field">J</div>
         <div class="tc-btn skill" id="tc-ion">K</div>
       </div>
-      <div class="tc-menu-btn" id="tc-menu">✕</div>
+      <div class="tc-menu-btn" id="tc-menu">×</div>
     </div>
   </div>
 
   <!-- 主菜单 -->
   <div id="menu-screen" class="screen">
+    <img id="menu-orb" src="assets/electron.png" alt="">
     <h1>电子大冒险</h1>
     <div class="sub">强激光场中的隧穿电离 · 电场加速 · 复合发光<br>（基于量子隧穿效应的横板闯关 Demo）</div>
-    <div class="sub mobile-hint">📱 手机端会自动旋转为横屏，请将手机侧转握持</div>
+    <div class="sub mobile-hint">手机端会自动旋转为横屏，请将手机侧转握持</div>
     <button class="btn" id="btn-start">开始游戏</button>
     <button class="btn" id="btn-knowledge">知识讲解</button>
     <button class="btn" id="btn-back">返回AI教材</button>
-    <div class="sub" style="font-size:12px;color:#5c6899">v4 · 单文件部署版 · 桌面 1080p / 手机全屏横屏</div>
+    <div class="sub" style="font-size:12px;color:#5c6899">v13 · 顺滑动画版 · 简单 / 困难双模式</div>
   </div>
 
   <!-- 模式选择 -->
   <div id="confirm-screen" class="screen hidden">
     <h1 style="font-size:28px">选择模式</h1>
     <button class="btn" id="btn-tutorial">进入教程</button>
-    <button class="btn" id="btn-direct">直接开始</button>
+    <button class="btn" id="btn-easy">简单模式<span class="btn-sub">标准密度 · 11000 长度地图</span></button>
+    <button class="btn" id="btn-hard">困难模式<span class="btn-sub">敌人密集 · 势垒翻倍 · 20000 超长地图</span></button>
     <button class="btn small" id="btn-cancel">取消</button>
   </div>
 
@@ -102,20 +178,29 @@
   <div id="knowledge-screen" class="screen hidden">
     <div id="knowledge">
       <h2>电子</h2>
-      <p>电子是带负电的基本粒子（电荷量 −e ≈ −1.6×10⁻¹⁹ C）。在强激光场中，原子中的电子可以被电离出来，成为自由电子。</p>
+      <p>电子是带负电的基本粒子（电荷量 -e ≈ -1.6×10⁻¹⁹ C）。在强激光场中，原子中的电子可以被电离出来，成为自由电子。</p>
       <h2>势垒与经典图像</h2>
       <p>当粒子的能量低于势垒高度时，经典物理认为粒子不可能越过势垒，只能被反射回来。</p>
       <h2>量子隧穿</h2>
-      <p>量子力学中，粒子具有波粒二象性，其波函数在势垒内部按指数衰减。只要势垒足够薄，波函数在势垒另一侧仍不为零，粒子就有一定的概率出现在另一侧——这就是量子隧穿效应。隧穿概率随势垒宽度和（势垒高度 − 粒子能量）的增大而指数下降。</p>
-      <p>本游戏中：势垒宽度 W0 ≤ W1（由电子当前能量算出）时，电子可发生隧穿；电子能量越低，W1 越大，越容易隧穿。</p>
+      <p>量子力学中，粒子具有波粒二象性，其波函数在势垒内部按指数衰减。只要势垒足够薄，波函数在势垒另一侧仍不为零，粒子就有一定的概率出现在另一侧——这就是量子隧穿效应。矩形势垒的透射概率 T ≈ [16E(V-E)/V²]·e^(-2κW)，其中 κ = √(2m(V-E))/ħ：势垒宽度 W 越大、能量差 V-E 越大，T 指数下降。</p>
+      <p>因此能量 E 越接近垒高 V，κ 越小、垒内衰减越慢，T 越接近 1；E ≥ V 时经典上即可越过垒顶。本游戏据此简化：每道势垒有随机垒高 V，<b>E ≥ 0.9V 时视为可直接隧穿</b>；能量不足时按 J 使宽度 W 减半，指数项由 -2κW 变为 -κW，透射概率从 T 升到 √T（数个数量级的提升），视为可通过。</p>
       <h2>强激光场三步模型</h2>
       <p>1. 隧穿电离：强激光的电场倾斜原子的库仑势，势垒变薄，电子隧穿逃逸；<br>
       2. 电场加速：自由电子被激光的电场加速，获得动能；<br>
       3. 复合发光：电子在电场反向时被拉回，与母离子复合，释放光子。</p>
       <h2>本游戏机制</h2>
-      <p>W/S 上下移动电子 · J 释放外加电场（使前方势垒变薄，限次）· K 与离子结合发射光子（消耗能量）· 拾取光子、穿过电场区域获得能量 · 避开杂质原子（接触即被捕获）· 到达终点与原子核结合即通关。</p>
+      <p>W/S 上下移动电子 · J 释放外加电场（使前方势垒变薄，限次）· K 与离子结合发射光子（消耗能量）· 拾取光子、驶过电场获得能量（能量无上限），电场另给 5 秒滚动加速 · 避开杂质原子（接触即被捕获）· 到达终点与原子核结合即通关。</p>
     </div>
     <button class="btn small" id="btn-knowledge-back">返回主菜单</button>
+  </div>
+
+  <!-- 教程机制介绍弹窗 -->
+  <div id="tutorial-popup" class="hidden">
+    <div class="tp-panel">
+      <div class="tp-title" id="tp-title"></div>
+      <div class="tp-text" id="tp-text"></div>
+      <button class="btn small" id="tp-continue">继续（空格 / 回车）</button>
+    </div>
   </div>
 
   <!-- 结果 -->
@@ -139,6 +224,36 @@ const RS = 2;
 canvas.width = CW * RS;
 canvas.height = CH * RS;
 ctx.setTransform(RS, 0, 0, RS, 0, 0);
+ctx.imageSmoothingEnabled = false;   // 像素贴图整数倍放大保持锐利
+
+// ===== 贴图（assets/*.png；加载失败时 tex() 返回 null，各绘制段回退几何图形） =====
+const TEX = {};
+for (const k of ['electron','photon','ion','enemy','nucleus','barrier','background']) {
+  const img = new Image();
+  img.src = 'assets/' + k + '.png';
+  TEX[k] = img;
+}
+function tex(k) {
+  const img = TEX[k];
+  return img && img.complete && img.naturalWidth > 0 ? img : null;
+}
+// Canvas 文字统一像素字体（12px 为字体原生尺寸，RS=2 下整数倍锐利）
+const FONT = 'Pixel, "Microsoft YaHei", sans-serif';
+// 以 (cx,cy) 为中心绘制贴图；左上角取整保证 RS=2 下像素对齐
+function drawTex(k, cx, cy, w, h) {
+  const img = tex(k);
+  if (!img) return false;
+  ctx.drawImage(img, Math.round(cx - w / 2), Math.round(cy - h / 2), w, h);
+  return true;
+}
+// 旋转绘制：贴图与几何兜底共用同一旋转变换
+function drawSpin(k, sx, sy, w, h, ang, fb) {
+  ctx.save();
+  ctx.translate(Math.round(sx), Math.round(sy));
+  ctx.rotate(ang);
+  if (!drawTex(k, 0, 0, w, h)) fb();
+  ctx.restore();
+}
 const $ = id => document.getElementById(id);
 const screens = {
   menu: $('menu-screen'),
@@ -240,66 +355,172 @@ document.addEventListener('webkitfullscreenchange', () => { fitStage(); setTimeo
 const S = { MENU:0, CONFIRM:1, KNOWLEDGE:2, PLAY:3, RESULT:4 };
 let state = S.MENU;
 let tutorialMode = false;
+let hardMode = false;
 
 // ===== 关卡数据 =====
-function makeLevel(tutorial) {
+function makeLevel(tutorial, hard) {
   if (tutorial) {
     return {
       len: 4200,
       nucleus: { x: 3800, y: CH / 2 },
-      photons: [ {x:400,y:200}, {x:550,y:400}, {x:2200,y:250}, {x:3400,y:300} ],
-      fields:  [ {x:800,w:180}, {x:2900,w:180} ],
-      ions:    [ {x:1200,y:320}, {x:3100,y:250} ],
+      photons: [ {x:400,y:200}, {x:550,y:400}, {x:1000,y:150}, {x:2200,y:250},
+                 {x:2800,y:400}, {x:3400,y:300} ],
+      fields:  [ {x:800,y:CH/2,w:240}, {x:2900,y:CH/2,w:240} ],
+      ions:    [ {x:1200,y:320}, {x:2400,y:180}, {x:3100,y:250} ],
       enemies: [ {x:1800,by:300}, {x:3000,by:200} ],
-      barriers:[ {x:1500,w0:90}, {x:2600,w0:110} ],
+      osc: { amp: 45, period: 700 },
+      barriers:[ {x:1500,w0:90,v:140}, {x:2600,w0:110,v:120} ],
       hints: [
         {x:60,   t:'W / S 控制电子上下移动'},
-        {x:700,  t:'穿过电场区域可获得能量'},
-        {x:1150, t:'拾取离子（绿色方块）'},
+        {x:700,  t:'驶过电场：+20 能量并加速滚动 5 秒'},
+        {x:1150, t:'拾取离子（绿色球棍模型）'},
         {x:1430, t:'按 J 释放外加电场，使前方势垒变薄'},
         {x:1750, t:'按 K 与离子结合，发射光子消灭敌人'},
-        {x:2540, t:'W0 ≤ W1 时电子可隧穿势垒'},
+        {x:2540, t:'E ≥ 0.9V 即可隧穿；不够时按 J 变薄'},
+      ],
+      // 首次遇到新机制时暂停并弹窗介绍（x 为触发位置，均在对应实体进入视野后）
+      intros: [
+        {x:0, t:'电子 · 操作与能量',
+         d:'你操控一颗被强激光电离出来的自由电子。\nW / S（手机用左侧 ▲▼）上下移动，场景自动向前滚动。\n能量 E 随时间消耗，耗尽则电子被强场俘获，游戏失败。\n能量没有上限，多多拾取光子与驶过电场储备能量。'},
+        {x:240, t:'光子 · 能量补给',
+         d:'前方黄色光子碰到即可吸收，能量 +15。\n物理上，电子在光场中通过吸收 / 释放光子交换能量。'},
+        {x:500, t:'电场 · 加速获能',
+         d:'路面上的绿色箭头条带是电场，对准驶过可获得能量 +20，\n并使画面滚动加速 5 秒。\n对应三步模型第 2 步：自由电子被激光的电场加速，获得动能。'},
+        {x:900, t:'离子 · 复合弹药',
+         d:'绿色球棍模型是正离子，碰到即可拾取（最多携带 3 个）。\n按 K 让离子与电子复合：消耗 10 能量，发射一枚光子，可电离敌人。\n对应三步模型第 3 步：复合发光。'},
+        {x:1200, t:'势垒 · 量子隧穿',
+         d:'紫色竖墙是势垒，垒高 V 随机、宽度记为 W0。\n隧穿概率 T ≈ e^(-2κW)，κ = √(2m(V-E))/ħ：\n能量 E 越接近垒高 V，波函数在垒内衰减越慢，越容易隧穿。\n本游戏简化：E ≥ 0.9V 即可直接隧穿（E ≥ V 时经典上就能越过垒顶）。\n能量不够时按 J 释放外加电场：宽度减半，概率从 T 升到 √T，\n持续 8 秒，次数等于本关势垒数量。'},
+        {x:1560, t:'杂质原子 · 敌人',
+         d:'红色原子模型是杂质原子，接触会直接捕获电子，游戏失败。\n上下移动避开它，或按 K 发射光子把它电离。'},
+        {x:3350, t:'原子核 · 终点',
+         d:'前方橙色球体是原子核。\n到达并与原子核结合即可通关！'},
       ],
     };
   }
-  return {
-    len: 7000,
-    nucleus: { x: 6600, y: CH / 2 },
-    photons: [ {x:350,y:150},{x:600,y:420},{x:1400,y:250},{x:2900,y:250},
-               {x:4050,y:300},{x:4900,y:450},{x:6000,y:300},{x:6200,y:150} ],
-    fields:  [ {x:900,w:180},{x:3100,w:180},{x:5450,w:180} ],
-    ions:    [ {x:1700,y:320},{x:3500,y:200},{x:4700,y:300} ],
-    enemies: [ {x:2400,by:180},{x:2750,by:420},{x:3700,by:350},{x:3950,by:150},
-               {x:4500,by:250},{x:4800,by:420},{x:5000,by:180},{x:5900,by:200},{x:6100,by:400} ],
-    barriers:[ {x:2100,w0:90},{x:4200,w0:110},{x:5200,w0:130} ],
-    hints: [],
-  };
+  return makeRandomLevel(hard);
+}
+
+// ===== 随机地图（正常关卡）=====
+function rand(a, b) { return a + Math.random() * (b - a); }
+function randInt(a, b) { return Math.floor(rand(a, b + 1)); }
+function pickX(min, max, avoid, dist) {
+  let best = null, bestScore = -1;
+  for (let i = 0; i < 60; i++) {
+    const x = rand(min, max);
+    let d = Infinity;
+    for (const a of avoid) d = Math.min(d, Math.abs(x - a));
+    if (d >= dist) return Math.round(x);
+    if (d > bestScore) { bestScore = d; best = x; }
+  }
+  return Math.round(best);
+}
+function makeRandomLevel(hard) {
+  const len = hard ? 20000 : 11000;
+  const nucleus = { x: len - 400, y: CH / 2 };
+  // 势垒：简单 4~5 道 / 困难 8~10 道；垒高 V 随机（首道较矮），E ≥ 0.9V 可直接隧穿
+  const n = hard ? randInt(8, 10) : randInt(4, 5);
+  const seg = (len - 3000) / n;
+  const barriers = [];
+  for (let i = 0; i < n; i++) {
+    barriers.push({
+      x: Math.round(1700 + seg * i + rand(seg * 0.15, seg * 0.55)),
+      w0: [90, 110, 130, 150][randInt(0, 3)],
+      v: Math.round(i === 0 ? rand(110, 150) : rand(140, 320)),
+    });
+  }
+  const bxs = barriers.map(b => b.x);
+  const fieldRanges = hard
+    ? [[600, 1300], [2600, 3400], [4700, 5500], [6800, 7600], [8900, 9700],
+       [11000, 11800], [13100, 13900], [15200, 16000], [17300, 18100]]
+    : [[600, 1300], [2600, 3400], [4700, 5500], [6800, 7600], [8900, 9700]];
+  const fields = [];
+  fieldRanges.forEach(r =>
+    fields.push({ x: pickX(r[0], r[1], bxs, 260), y: Math.round(rand(90, 450)), w: 240 }));
+  // 光子密度两档相同（随长度等比增加）；离子密度困难档适当提高
+  const photons = [];
+  const photonCount = hard ? 40 : 22;
+  for (let i = 0; i < photonCount; i++)
+    photons.push({ x: pickX(300, len - 700, bxs, 140), y: Math.round(rand(80, 460)) });
+  const ions = [];
+  const ionRanges = hard
+    ? Array.from({ length: 18 }, (_, i) => [1400 + i * 950, 2000 + i * 950])
+    : [[1400, 2000], [2600, 3200], [3800, 4400], [5000, 5600], [6200, 6800], [7400, 8000], [8800, 9400]];
+  ionRanges.forEach(r =>
+    ions.push({ x: pickX(r[0], r[1], bxs, 160), y: Math.round(rand(120, 420)) }));
+  const enemies = [];
+  // 分段布点保证敌人间距；与势垒保持 ≥200px，放不下就该段跳过
+  // 困难档敌人密度约为简单档 2 倍
+  const eCount = hard ? 60 : 13;
+  const eseg = (len - 3000) / eCount;
+  for (let i = 0; i < eCount; i++) {
+    const lo = 2200 + eseg * i + (hard ? 60 : 70), hi = 2200 + eseg * (i + 1) - (hard ? 60 : 70);
+    let x = null, eby = 0;
+    for (let k = 0; k < 40; k++) {
+      const c = rand(lo, hi);
+      if (!bxs.every(b => Math.abs(c - b) >= 200)) continue;
+      const by = Math.round(rand(110, 430));
+      // 横向相邻的敌人纵向不能太极端：保证加速状态下也来得及在两者之间转移
+      const compat = enemies.every(p =>
+        Math.abs(p.x - c) >= 350 || Math.abs(p.by - by) <= 100 + 1.1 * Math.abs(p.x - c));
+      if (compat) { x = Math.round(c); eby = by; break; }
+    }
+    if (x !== null) enemies.push({ x: x, by: eby });
+  }
+  return { len, nucleus, photons, fields, ions, enemies, barriers, hints: [], intros: [],
+    osc: hard ? { amp: 25, period: 1100 } : { amp: 45, period: 700 } };
 }
 
 // ===== 游戏变量 =====
 let G = null;
 let hintMsg = { text:'', t0:0 };
-function flashHint(t) { hintMsg = { text:t, t0: performance.now() }; }
+function flashHint(t) { hintMsg = { text:t, t0: G ? G.now : 0 }; }
 
-// 隧穿宽度 W1：电子能量越低，可隧穿的势垒越宽
-function w1Of(energy) { return 80 + (100 - energy); }
+// ===== 教程机制弹窗 =====
+const tutorialPopup = $('tutorial-popup');
+function openIntro(ev) {
+  G.paused = true;
+  $('tp-title').textContent = ev.t;
+  $('tp-text').textContent = ev.d;
+  tutorialPopup.classList.remove('hidden');
+}
+function closeIntro() {
+  if (!G || !G.paused) return;
+  G.introIndex++;
+  G.paused = false;
+  tutorialPopup.classList.add('hidden');
+}
+function hideIntro() { tutorialPopup.classList.add('hidden'); }
+$('tp-continue').addEventListener('click', closeIntro);
 
-function startGame(tutorial) {
+// 隧穿判定：E ≥ 0.9V 直接隧穿（κ=√(2m(V-E))/ħ 很小，垒内衰减极慢）；
+// 否则需 J 变薄（W 减半 → 指数项 -2κW 变 -κW，概率 T 升为 √T）
+function tunnelOk(energy, b, thinned) { return thinned || energy >= 0.9 * b.v; }
+
+// 滚动速度：基础 180px/s，驶过电场后 5 秒内 270px/s
+const SCROLL = 180, BOOST_SCROLL = 270, BOOST_MS = 5000;
+
+function startGame(tutorial, hard) {
   tutorialMode = tutorial;
+  hardMode = !!hard;
   fitStage();
-  const L = makeLevel(tutorial);
+  const L = makeLevel(tutorial, hardMode);
   G = {
     level: L,
     ex: 0,            // 电子世界坐标 x
     ey: CH / 2,       // 电子 y
     energy: 100,
     ions: 0,
-    fieldCharges: 3,
+    fieldCharges: L.barriers.length,   // 外加电场次数 = 势垒数量
     projectiles: [],
     effects: [],
-    now: performance.now(),
+    time: 0,          // 游戏时钟（毫秒），暂停时冻结
+    now: 0,
+    boostUntil: 0,    // 电场给予的滚动加速截止时间
+    paused: false,
+    introIndex: 0,
     loseReason: '',
   };
+  hideIntro();
   L.photons.forEach(p => p.taken = false);
   L.fields.forEach(f => f.used = false);
   L.ions.forEach(i => i.taken = false);
@@ -314,19 +535,23 @@ function lose(reason) {
   G.loseReason = reason;
   state = S.RESULT;
   showTouchControls(false);
+  SFX.lose();
   showResult('lose');
 }
 
 function showResult(kind) {
+  hideIntro();
   const title = $('result-title'), sub = $('result-sub');
+  const modeTag = tutorialMode ? '教程' : (hardMode ? '困难模式' : '简单模式');
   if (kind === 'win') {
     title.textContent = '通关成功！';
     title.className = 'result-title win';
-    sub.textContent = '电子与原子核结合，完成了一次完整的强激光场冒险。';
+    sub.textContent = modeTag + ' · 电子与原子核结合，完成了一次完整的强激光场冒险。';
+    SFX.win();
   } else if (kind === 'lose') {
     title.textContent = '挑战失败';
     title.className = 'result-title lose';
-    sub.textContent = (G && G.loseReason) || '';
+    sub.textContent = modeTag + ' · ' + ((G && G.loseReason) || '');
   } else {
     title.textContent = '返回AI教材';
     title.className = 'result-title';
@@ -339,7 +564,7 @@ function showResult(kind) {
 
 // ===== 技能 =====
 function useField() {
-  if (!G || state !== S.PLAY) return;
+  if (!G || state !== S.PLAY || G.paused) return;
   if (G.fieldCharges <= 0) { flashHint('外加电场次数已用完'); return; }
   let best = null;
   for (const b of G.level.barriers) {
@@ -351,16 +576,18 @@ function useField() {
   best.b.thinnedUntil = G.now + 8000;
   G.fieldCharges--;
   G.effects.push({ type:'field', x: best.b.x, y: CH / 2, t0: G.now });
+  SFX.field();
 }
 
 function fireIon() {
-  if (!G || state !== S.PLAY) return;
+  if (!G || state !== S.PLAY || G.paused) return;
   if (G.ions <= 0) { flashHint('没有离子，先拾取绿色离子'); return; }
   if (G.energy <= 10) { flashHint('能量不足（发射光子需 >10）'); return; }
   G.ions--;
   G.energy -= 10;
   G.projectiles.push({ x: G.ex + 20, y: G.ey, vx: 700 });
   G.effects.push({ type:'recombine', x: G.ex, y: G.ey, t0: G.now });
+  SFX.fire();
 }
 
 // ===== 输入 =====
@@ -370,9 +597,14 @@ window.addEventListener('keydown', e => {
   if (keys[e.code]) return;
   keys[e.code] = true;
   if (state === S.PLAY) {
+    if (G && G.paused) {
+      if (e.code === 'Space' || e.code === 'Enter') closeIntro();
+      if (e.code === 'Escape') { hideIntro(); backToMenu(); }
+      return;
+    }
     if (e.code === 'KeyJ') useField();
     if (e.code === 'KeyK') fireIon();
-    if (e.code === 'Escape') { state = S.MENU; showTouchControls(false); showScreen('menu'); }
+    if (e.code === 'Escape') backToMenu();
   }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -381,14 +613,16 @@ $('btn-start').onclick = () => { state = S.CONFIRM; showScreen('confirm'); };
 $('btn-knowledge').onclick = () => { state = S.KNOWLEDGE; showScreen('knowledge'); };
 $('btn-back').onclick = () => showResult('back');
 $('btn-tutorial').onclick = () => startGame(true);
-$('btn-direct').onclick = () => startGame(false);
+$('btn-easy').onclick = () => startGame(false, false);
+$('btn-hard').onclick = () => startGame(false, true);
 $('btn-cancel').onclick = () => { state = S.MENU; showScreen('menu'); };
 $('btn-knowledge-back').onclick = () => { state = S.MENU; showScreen('menu'); };
-$('btn-retry').onclick = () => startGame(tutorialMode);
+$('btn-retry').onclick = () => startGame(tutorialMode, hardMode);
 $('btn-result-menu').onclick = () => { state = S.MENU; showTouchControls(false); showScreen('menu'); };
 
 // ===== 触控按键 =====
 function backToMenu() {
+  hideIntro();
   state = S.MENU;
   showTouchControls(false);
   showScreen('menu');
@@ -415,10 +649,72 @@ bindTap($('tc-field'), useField);
 bindTap($('tc-ion'), fireIon);
 bindTap($('tc-menu'), () => { if (state === S.PLAY) backToMenu(); });
 
+// ===== 音效（WebAudio 合成，零外部资源；右上角一键静音） =====
+let AC = null, master = null, soundOn = true;
+function audio() {
+  if (!AC) {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    AC = new Ctor();
+    master = AC.createGain();
+    master.gain.value = 0.22;
+    master.connect(AC.destination);
+  }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(f0, f1, dur, type, vol, delay) {
+  if (!soundOn) return;
+  const ac = audio();
+  if (!ac) return;
+  const t0 = ac.currentTime + (delay || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'square';
+  o.frequency.setValueAtTime(f0, t0);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + dur);
+  g.gain.setValueAtTime(vol || 0.5, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(master);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+const SFX = {
+  click: () => tone(520, 520, 0.06, 'square', 0.3),
+  photon: () => tone(880, 1320, 0.09, 'square', 0.4),
+  ion: () => tone(660, 990, 0.1, 'triangle', 0.45),
+  fieldpass: () => tone(220, 660, 0.25, 'sawtooth', 0.3),
+  fire: () => tone(1200, 300, 0.14, 'square', 0.4),
+  ionize: () => { tone(300, 80, 0.2, 'sawtooth', 0.4); tone(1500, 200, 0.12, 'square', 0.2); },
+  field: () => tone(380, 760, 0.3, 'sine', 0.4),
+  tunnel: () => { tone(520, 520, 0.08, 'sine', 0.4); tone(780, 780, 0.08, 'sine', 0.4, 0.08); tone(1040, 1560, 0.16, 'sine', 0.4, 0.16); },
+  lose: () => tone(300, 60, 0.6, 'sawtooth', 0.35),
+  win: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.12, 'square', 0.3, i * 0.1)); },
+};
+const soundBtn = $('sound-btn');
+function refreshSoundBtn() {
+  soundBtn.textContent = soundOn ? '音效：开' : '音效：关';
+  soundBtn.classList.toggle('off', !soundOn);
+}
+soundBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  if (soundOn) SFX.click();
+  refreshSoundBtn();
+});
+refreshSoundBtn();
+// 按钮按压反馈音（触控 tap 与键盘技能键各自挂钩处另有事件音）
+document.addEventListener('click', e => {
+  if (e.target.closest('.btn')) SFX.click();
+});
+
 // ===== 更新 =====
 function update(dt, t) {
-  G.now = t;
-  G.ex += 120 * dt;
+  if (G.paused) return;
+  G.time += dt * 1000;
+  G.now = G.time;
+  if (tutorialMode) {
+    const ev = G.level.intros[G.introIndex];
+    if (ev && G.ex >= ev.x) { openIntro(ev); return; }
+  }
+  G.ex += (G.now < G.boostUntil ? BOOST_SCROLL : SCROLL) * dt;
   if (keys['KeyW']) G.ey -= 300 * dt;
   if (keys['KeyS']) G.ey += 300 * dt;
   G.ey = Math.max(24, Math.min(CH - 24, G.ey));
@@ -431,16 +727,19 @@ function update(dt, t) {
     if (p.taken) continue;
     if (Math.hypot(p.x - G.ex, p.y - G.ey) < 24) {
       p.taken = true;
-      G.energy = Math.min(100, G.energy + 15);
-      G.effects.push({ type:'pickup', x:p.x, y:p.y, t0:t });
+      G.energy += 15;
+      G.effects.push({ type:'pickup', x:p.x, y:p.y, t0:G.now });
+      SFX.photon();
     }
   }
   for (const f of L.fields) {
     if (f.used) continue;
-    if (G.ex >= f.x && G.ex <= f.x + f.w) {
+    if (G.ex >= f.x && G.ex <= f.x + f.w && Math.abs(G.ey - f.y) < 32) {
       f.used = true;
-      G.energy = Math.min(100, G.energy + 20);
-      G.effects.push({ type:'fieldpass', x:f.x + f.w / 2, y:CH/2, t0:t });
+      G.energy += 20;
+      G.boostUntil = G.now + BOOST_MS;
+      G.effects.push({ type:'fieldpass', x:f.x + f.w / 2, y:f.y, t0:G.now });
+      SFX.fieldpass();
     }
   }
   for (const io of L.ions) {
@@ -448,12 +747,13 @@ function update(dt, t) {
     if (Math.hypot(io.x - G.ex, io.y - G.ey) < 24 && G.ions < 3) {
       io.taken = true;
       G.ions++;
-      G.effects.push({ type:'pickup', x:io.x, y:io.y, t0:t });
+      G.effects.push({ type:'pickup', x:io.x, y:io.y, t0:G.now });
+      SFX.ion();
     }
   }
   for (const e of L.enemies) {
     if (!e.alive) continue;
-    e.y = e.by + Math.sin(t / 700 + e.phase) * 45;
+    e.y = e.by + Math.sin(G.now / G.level.osc.period + e.phase) * G.level.osc.amp;
     if (Math.hypot(e.x - G.ex, e.y - G.ey) < e.r + 10) {
       return lose('电子被杂质原子捕获');
     }
@@ -465,7 +765,8 @@ function update(dt, t) {
       if (Math.hypot(e.x - pr.x, e.y - pr.y) < e.r + 8) {
         e.alive = false;
         pr.dead = true;
-        G.effects.push({ type:'ionize', x:e.x, y:e.y, t0:t });
+        G.effects.push({ type:'ionize', x:e.x, y:e.y, t0:G.now });
+        SFX.ionize();
       }
     }
   }
@@ -473,13 +774,13 @@ function update(dt, t) {
   for (const b of L.barriers) {
     if (b.passed) continue;
     if (G.ex >= b.x) {
-      const effW = (t < b.thinnedUntil) ? b.w0 * 0.5 : b.w0;
-      const W1 = w1Of(G.energy);
-      if (effW <= W1) {
+      const thinned = G.now < b.thinnedUntil;
+      if (tunnelOk(G.energy, b, thinned)) {
         b.passed = true;
-        G.effects.push({ type:'tunnel', x:b.x, y:G.ey, t0:t });
+        G.effects.push({ type:'tunnel', x:b.x, y:G.ey, t0:G.now });
+        SFX.tunnel();
       } else {
-        return lose('势垒过厚（W0 > W1），无法隧穿');
+        return lose('能量不足（E < 0.9V）且势垒未变薄，无法隧穿');
       }
     }
   }
@@ -497,6 +798,24 @@ function render(t) {
 
   ctx.fillStyle = '#070b1c';
   ctx.fillRect(0, 0, CW, CH);
+  const bg = tex('background');
+  if (bg) {
+    // 星空背景慢速视差滚动；镜像平铺消除水平接缝
+    const boff = -Math.round((camX * 0.15) % (CW * 2));
+    for (let i = 0; i < 3; i++) {
+      const x = boff + i * CW;
+      if (x >= CW) break;
+      if (i % 2 === 0) {
+        ctx.drawImage(bg, x, 0, CW, CH);
+      } else {
+        ctx.save();
+        ctx.translate(x + CW, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(bg, 0, 0, CW, CH);
+        ctx.restore();
+      }
+    }
+  }
   ctx.fillStyle = 'rgba(77,163,255,0.15)';
   const spacing = 80;
   const off = -(camX % spacing);
@@ -504,44 +823,63 @@ function render(t) {
     for (let y = 40; y < CH; y += 80)
       ctx.fillRect(x, y, 2, 2);
 
-  // 电场区域
+  // 电场（绿色基底 + 向右流动箭头，驶过才生效；不用贴图）
   for (const f of G.level.fields) {
     const sx = f.x - camX;
     if (sx + f.w < -50 || sx > CW + 50) continue;
-    ctx.fillStyle = f.used ? 'rgba(77,255,255,0.05)' : 'rgba(77,255,255,0.12)';
-    ctx.fillRect(sx, 0, f.w, CH);
-    ctx.strokeStyle = f.used ? 'rgba(77,255,255,0.2)' : 'rgba(77,255,255,0.5)';
+    const sy = f.y - 22;
+    // 矩形基底，无圆角；仅上下两边描边
+    ctx.fillStyle = f.used ? 'rgba(93,255,158,0.07)' : 'rgba(93,255,158,0.18)';
+    ctx.fillRect(sx, sy, f.w, 44);
+    ctx.strokeStyle = f.used ? 'rgba(93,255,158,0.25)' : 'rgba(93,255,158,0.8)';
     ctx.lineWidth = 2;
-    for (let y = 30; y < CH; y += 60) {
-      ctx.beginPath();
-      ctx.moveTo(sx + 15, y);
-      ctx.lineTo(sx + f.w - 15, y);
-      ctx.lineTo(sx + f.w - 25, y - 6);
-      ctx.moveTo(sx + f.w - 15, y);
-      ctx.lineTo(sx + f.w - 25, y + 6);
-      ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(sx, sy + 1); ctx.lineTo(sx + f.w, sy + 1);
+    ctx.moveTo(sx, sy + 43); ctx.lineTo(sx + f.w, sy + 43);
+    ctx.stroke();
+    // 匀强电场线画法：三条平行直线 + 线上向右的箭头，箭头沿线路流动
+    const flow = f.used ? 0 : (t / 12) % 48;
+    for (const ly of [f.y - 12, f.y, f.y + 12]) {
+      ctx.strokeStyle = f.used ? 'rgba(93,255,158,0.22)' : 'rgba(93,255,158,0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(sx + 4, ly); ctx.lineTo(sx + f.w - 4, ly); ctx.stroke();
+      ctx.strokeStyle = f.used ? 'rgba(93,255,158,0.3)' : 'rgba(190,255,214,0.95)';
+      for (let ax = sx + 8 + flow; ax < sx + f.w - 10; ax += 48) {
+        ctx.beginPath();
+        ctx.moveTo(ax - 6, ly - 5);
+        ctx.lineTo(ax, ly);
+        ctx.lineTo(ax - 6, ly + 5);
+        ctx.stroke();
+      }
     }
-    ctx.fillStyle = 'rgba(77,255,255,0.7)';
-    ctx.font = '12px sans-serif';
-    ctx.fillText('电场区 +20', sx + 8, 16);
+    ctx.fillStyle = f.used ? 'rgba(93,255,158,0.35)' : 'rgba(93,255,158,0.85)';
+    ctx.font = '12px ' + FONT;
+    ctx.fillText(f.used ? '电场（已用）' : '电场 +20 / 加速5s', sx + 4, sy - 6);
   }
 
   // 势垒
   for (const b of G.level.barriers) {
-    const thinned = t < b.thinnedUntil;
+    const thinned = G.now < b.thinnedUntil;
     const w = thinned ? b.w0 * 0.5 : b.w0;
     const sx = b.x - camX;
     if (sx + b.w0 < -50 || sx > CW + 50) continue;
-    ctx.fillStyle = thinned ? 'rgba(180,120,255,0.55)' : 'rgba(120,110,180,0.5)';
-    ctx.fillRect(sx, 0, w, CH);
+    const wall = tex('barrier');
+    if (wall) {
+      ctx.globalAlpha = thinned ? 0.75 : 0.5;
+      ctx.drawImage(wall, Math.round(sx), 0, Math.round(w), CH);
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.fillStyle = thinned ? 'rgba(180,120,255,0.55)' : 'rgba(120,110,180,0.5)';
+      ctx.fillRect(sx, 0, w, CH);
+    }
     ctx.strokeStyle = thinned ? '#c79bff' : '#6b64a0';
     ctx.lineWidth = 1;
     ctx.strokeRect(sx, 0, w, CH);
     ctx.fillStyle = '#cbb8ff';
-    ctx.font = '13px sans-serif';
+    ctx.font = '12px ' + FONT;
     ctx.textAlign = 'center';
-    ctx.fillText('势垒 W0=' + Math.round(w), sx + w / 2, 24);
-    if (thinned) ctx.fillText('外加电场生效中', sx + w / 2, 42);
+    ctx.fillText('势垒 V=' + b.v, sx + w / 2, 24);
+    ctx.fillText(thinned ? '外加电场生效中' : 'W0=' + Math.round(w), sx + w / 2, 42);
     ctx.textAlign = 'left';
   }
 
@@ -550,10 +888,10 @@ function render(t) {
     if (p.taken) continue;
     const sx = p.x - camX;
     if (sx < -30 || sx > CW + 30) continue;
-    ctx.fillStyle = '#ffd94d';
-    ctx.beginPath(); ctx.arc(sx, p.y, 9, 0, 7); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,217,77,0.5)';
-    ctx.beginPath(); ctx.arc(sx, p.y, 13 + Math.sin(t / 200) * 2, 0, 7); ctx.stroke();
+    drawSpin('photon', sx, p.y, 32, 32, t / 500, () => {
+      ctx.fillStyle = '#ffd94d';
+      ctx.beginPath(); ctx.arc(0, 0, 9, 0, 7); ctx.fill();
+    });
   }
 
   // 离子
@@ -561,10 +899,12 @@ function render(t) {
     if (io.taken) continue;
     const sx = io.x - camX;
     if (sx < -30 || sx > CW + 30) continue;
-    ctx.fillStyle = '#5dff9e';
-    ctx.fillRect(sx - 10, io.y - 10, 20, 20);
-    ctx.strokeStyle = 'rgba(93,255,158,0.5)';
-    ctx.strokeRect(sx - 14, io.y - 14, 28, 28);
+    drawSpin('ion', sx, io.y, 32, 32, -t / 800, () => {
+      ctx.fillStyle = '#5dff9e';
+      ctx.fillRect(-10, -10, 20, 20);
+      ctx.strokeStyle = 'rgba(93,255,158,0.5)';
+      ctx.strokeRect(-14, -14, 28, 28);
+    });
   }
 
   // 敌人
@@ -572,64 +912,87 @@ function render(t) {
     if (!e.alive) continue;
     const sx = e.x - camX;
     if (sx < -40 || sx > CW + 40) continue;
-    ctx.fillStyle = '#ff6b6b';
-    ctx.beginPath();
-    ctx.moveTo(sx, e.y - e.r);
-    ctx.lineTo(sx + e.r, e.y + e.r);
-    ctx.lineTo(sx - e.r, e.y + e.r);
-    ctx.closePath();
-    ctx.fill();
+    drawSpin('enemy', sx, e.y, 32, 32, t / 1200, () => {
+      ctx.fillStyle = '#ff6b6b';
+      ctx.beginPath();
+      ctx.moveTo(0, -e.r);
+      ctx.lineTo(e.r, e.r);
+      ctx.lineTo(-e.r, e.r);
+      ctx.closePath();
+      ctx.fill();
+    });
   }
 
   // 发射的光子弹
   for (const pr of G.projectiles) {
     const sx = pr.x - camX;
-    ctx.fillStyle = '#fff3a0';
-    ctx.beginPath(); ctx.arc(sx, pr.y, 6, 0, 7); ctx.fill();
+    drawSpin('photon', sx, pr.y, 16, 16, t / 250, () => {
+      ctx.fillStyle = '#fff3a0';
+      ctx.beginPath(); ctx.arc(0, 0, 6, 0, 7); ctx.fill();
+    });
   }
 
   // 原子核（终点）
   const nx = G.level.nucleus.x - camX;
   if (nx < CW + 100) {
-    ctx.fillStyle = '#ff9d5c';
-    ctx.beginPath(); ctx.arc(nx, G.level.nucleus.y, 34, 0, 7); ctx.fill();
-    ctx.fillStyle = '#ffd9a0';
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.256 + t / 1000;
-      ctx.beginPath();
-      ctx.arc(nx + Math.cos(a) * 14, G.level.nucleus.y + Math.sin(a) * 14, 6, 0, 7);
-      ctx.fill();
+    const nuc = tex('nucleus');
+    if (nuc) {
+      ctx.save();
+      ctx.translate(Math.round(nx), Math.round(G.level.nucleus.y));
+      ctx.rotate(t / 4000);
+      ctx.drawImage(nuc, -32, -32, 64, 64);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#ff9d5c';
+      ctx.beginPath(); ctx.arc(nx, G.level.nucleus.y, 34, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffd9a0';
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.256 + t / 1000;
+        ctx.beginPath();
+        ctx.arc(nx + Math.cos(a) * 14, G.level.nucleus.y + Math.sin(a) * 14, 6, 0, 7);
+        ctx.fill();
+      }
     }
     ctx.fillStyle = '#ffd9a0';
-    ctx.font = '13px sans-serif';
+    ctx.font = '12px ' + FONT;
     ctx.textAlign = 'center';
-    ctx.fillText('原子核', nx, G.level.nucleus.y - 44);
+    ctx.fillText('原子核', nx, G.level.nucleus.y - 38);
     ctx.textAlign = 'left';
   }
 
-  // 电子
-  ctx.fillStyle = '#4da3ff';
-  ctx.shadowColor = '#4da3ff';
-  ctx.shadowBlur = 18;
-  ctx.beginPath(); ctx.arc(160, G.ey, 10, 0, 7); ctx.fill();
-  ctx.shadowBlur = 0;
+  // 电子（加速中拖尾）
+  if (G.now < G.boostUntil) {
+    for (let i = 1; i <= 4; i++) {
+      ctx.globalAlpha = 0.25 - i * 0.05;
+      ctx.fillStyle = '#4da3ff';
+      ctx.beginPath(); ctx.arc(160 - i * 16, G.ey, 10 - i * 1.5, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (!drawTex('electron', 160, G.ey, 32, 32)) {
+    ctx.fillStyle = '#4da3ff';
+    ctx.shadowColor = '#4da3ff';
+    ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(160, G.ey, 10, 0, 7); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
 
-  drawEffects(t);
+  drawEffects(G.now);
 
   // 教程提示
   for (const h of G.level.hints) {
     const sx = h.x - camX;
     if (sx < -300 || sx > CW) continue;
     ctx.fillStyle = 'rgba(232,236,255,0.9)';
-    ctx.font = '15px sans-serif';
+    ctx.font = '12px ' + FONT;
     ctx.fillText(h.t, sx, 60);
   }
 
   drawHUD(t);
 
-  if (hintMsg.text && t - hintMsg.t0 < 1800) {
+  if (hintMsg.text && G.now - hintMsg.t0 < 1800) {
     ctx.fillStyle = 'rgba(255,217,77,0.95)';
-    ctx.font = '16px sans-serif';
+    ctx.font = '24px ' + FONT;
     ctx.textAlign = 'center';
     ctx.fillText(hintMsg.text, CW / 2, CH - 30);
     ctx.textAlign = 'left';
@@ -667,20 +1030,46 @@ function drawEffects(t) {
 }
 
 function drawHUD(t) {
-  ctx.fillStyle = 'rgba(20,27,61,0.85)';
-  ctx.fillRect(12, 12, 250, 64);
-  ctx.strokeStyle = '#2a3568';
-  ctx.strokeRect(12, 12, 250, 64);
+  const boosting = G.now < G.boostUntil;
+  const ph = boosting ? 114 : 96;
+  ctx.fillStyle = 'rgba(20,27,61,0.55)';
+  ctx.fillRect(12, 12, 260, ph);
+  ctx.strokeStyle = 'rgba(42,53,104,0.7)';
+  ctx.strokeRect(12, 12, 260, ph);
   ctx.fillStyle = '#9aa7d9';
-  ctx.font = '13px sans-serif';
-  ctx.fillText('能量 E = ' + Math.round(G.energy), 22, 30);
-  ctx.fillStyle = '#1c2547';
-  ctx.fillRect(22, 38, 200, 12);
-  const efrac = G.energy / 100;
+  ctx.font = '12px ' + FONT;
+  ctx.fillText('能量 E = ' + Math.round(G.energy), 22, 32);
+  ctx.fillStyle = 'rgba(28,37,71,0.7)';
+  ctx.fillRect(22, 40, 220, 12);
+  const efrac = Math.min(1, G.energy / 100);
   ctx.fillStyle = efrac > 0.5 ? '#7dff9e' : efrac > 0.25 ? '#ffd94d' : '#ff6b6b';
-  ctx.fillRect(22, 38, 200 * efrac, 12);
+  ctx.fillRect(22, 40, 220 * efrac, 12);
   ctx.fillStyle = '#9aa7d9';
-  ctx.fillText('离子 ×' + G.ions + '（K 结合发光）  外加电场 ×' + G.fieldCharges + '（J 释放）', 22, 66);
+  ctx.fillText('离子 ×' + G.ions + '（K 结合发光）', 22, 70);
+  ctx.fillText('外加电场 ×' + G.fieldCharges + '（J 释放）', 22, 88);
+  if (boosting) {
+    ctx.fillStyle = '#5dff9e';
+    ctx.fillText('电场加速中 ' + ((G.boostUntil - G.now) / 1000).toFixed(1) + 's', 22, 106);
+  }
+
+  // 右上角进度条：距终点（原子核）的距离
+  const px = CW - 248, pw = 160;
+  const pct = Math.max(0, Math.min(1, G.ex / G.level.nucleus.x));
+  ctx.fillStyle = 'rgba(20,27,61,0.85)';
+  ctx.fillRect(px, 12, pw, 40);
+  ctx.strokeStyle = '#2a3568';
+  ctx.strokeRect(px, 12, pw, 40);
+  ctx.fillStyle = '#9aa7d9';
+  ctx.font = '12px ' + FONT;
+  ctx.textAlign = 'center';
+  ctx.fillText('距终点 ' + Math.round(pct * 100) + '%', px + pw / 2, 27);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#1c2547';
+  ctx.fillRect(px + 10, 33, pw - 20, 10);
+  ctx.fillStyle = '#4da3ff';
+  ctx.fillRect(px + 10, 33, (pw - 20) * pct, 10);
+  ctx.fillStyle = '#ff9d5c';
+  ctx.fillRect(px + pw - 12, 31, 4, 14);
 
   // 最近势垒信息
   let nb = null, nd = Infinity;
@@ -690,26 +1079,25 @@ function drawHUD(t) {
     if (d >= 0 && d < nd) { nd = d; nb = b; }
   }
   if (nb && nd < 900) {
-    const thinned = t < nb.thinnedUntil;
-    const effW = thinned ? nb.w0 * 0.5 : nb.w0;
-    const W1 = w1Of(G.energy);
-    const ok = effW <= W1;
+    const thinned = G.now < nb.thinnedUntil;
+    const ok = tunnelOk(G.energy, nb, thinned);
     ctx.fillStyle = 'rgba(20,27,61,0.85)';
-    ctx.fillRect(CW / 2 - 160, 12, 320, 34);
+    ctx.fillRect(CW / 2 - 200, 12, 400, 34);
     ctx.strokeStyle = '#2a3568';
-    ctx.strokeRect(CW / 2 - 160, 12, 320, 34);
+    ctx.strokeRect(CW / 2 - 200, 12, 400, 34);
     ctx.fillStyle = ok ? '#7dff9e' : '#ff6b6b';
-    ctx.font = '14px sans-serif';
+    ctx.font = '12px ' + FONT;
     ctx.textAlign = 'center';
-    ctx.fillText('W0=' + Math.round(effW) + '  W1=' + Math.round(W1) + ' → ' + (ok ? '可隧穿' : '不可隧穿（按J变薄）'), CW / 2, 34);
+    ctx.fillText('V=' + nb.v + '  0.9V=' + Math.round(0.9 * nb.v) + '  E=' + Math.round(G.energy)
+      + ' → ' + (ok ? (thinned ? '可隧穿（变薄中）' : '可隧穿') : '不可隧穿（按J变薄）'), CW / 2, 34);
     ctx.textAlign = 'left';
   }
 
   if (!isTouchDevice()) {
     ctx.fillStyle = 'rgba(154,167,217,0.8)';
-    ctx.font = '13px sans-serif';
+    ctx.font = '12px ' + FONT;
     ctx.textAlign = 'right';
-    ctx.fillText('按ESC返回主菜单', CW - 16, 28);
+    ctx.fillText('按ESC返回主菜单', CW - 16, CH - 14);
     ctx.textAlign = 'left';
   }
 }
@@ -717,6 +1105,8 @@ function drawHUD(t) {
 function drawIdle(t) {
   ctx.fillStyle = '#070b1c';
   ctx.fillRect(0, 0, CW, CH);
+  const bg = tex('background');
+  if (bg) ctx.drawImage(bg, 0, 0, CW, CH);
   ctx.fillStyle = 'rgba(77,163,255,0.12)';
   for (let x = 20; x < CW; x += 80)
     for (let y = 20; y < CH; y += 80)
