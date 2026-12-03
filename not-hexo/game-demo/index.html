@@ -23,6 +23,7 @@
   #game-stage { position:absolute; left:0; top:0; width:960px; height:540px;
     transform-origin:center center; will-change:transform; }
   canvas { display:block; width:960px; height:540px; background:#070b1c; touch-action:none;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
     box-shadow:0 0 40px rgba(77,163,255,.25); image-rendering:pixelated; }
 
   /* ===== 像素风公共件：硬边 + 阶梯缺口描边（box-shadow 四边外扩） ===== */
@@ -33,7 +34,6 @@
   /* ===== 移动端触控按键（像素方块） ===== */
   #touch-controls { position:absolute; inset:0; z-index:5; pointer-events:none; }
   .tc-group { position:absolute; bottom:56px; display:flex; flex-direction:column; gap:16px; pointer-events:none; }
-  .tc-left  { left:96px; }
   .tc-right { right:96px; }
   .tc-btn {
     width:72px; height:72px; border-radius:0;
@@ -57,16 +57,19 @@
     font-family:inherit; }
   .tc-menu-btn:active { background:#9aa7d9; color:#070b1c; }
 
-  /* 音效开关：视口右上角，始终可见（z 高于所有界面） */
-  #sound-btn { position:absolute; top:12px; right:12px; z-index:30;
-    padding:8px 12px; font-size:12px; font-family:inherit; cursor:pointer;
+  /* 右上角控件：音效 + 全屏，竖排避免遮挡画布进度条 */
+  #top-controls { position:absolute; top:12px; right:12px; z-index:30;
+    display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  #top-controls button { padding:8px 12px; font-size:12px; font-family:inherit; cursor:pointer;
     background:var(--panel); color:var(--text); border:none; border-radius:0;
     box-shadow: 0 -3px 0 0 var(--accent), 0 3px 0 0 var(--accent),
       -3px 0 0 0 var(--accent), 3px 0 0 0 var(--accent); }
-  #sound-btn:active { transform:translate(2px,2px); }
-  #sound-btn.off { color:#9aa7d9;
+  #top-controls button:active { transform:translate(2px,2px); }
+  #top-controls button.off { color:#9aa7d9;
     box-shadow: 0 -3px 0 0 var(--edge), 0 3px 0 0 var(--edge),
       -3px 0 0 0 var(--edge), 3px 0 0 0 var(--edge); }
+  /* 模式选择：三个主按钮等宽 */
+  #confirm-screen .btn:not(.small) { width:340px; max-width:88vw; }
 
   .screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
     justify-content:center; gap:22px; z-index:10; padding:24px;
@@ -135,16 +138,15 @@
 </head>
 <body>
 <div id="app">
-  <button id="sound-btn" title="音效开关">音效：开</button>
+  <div id="top-controls">
+    <button id="sound-btn" title="音效开关">音效：开</button>
+    <button id="full-btn" title="全屏开关">全屏：关</button>
+  </div>
   <div id="game-stage">
     <canvas id="game" width="1920" height="1080"></canvas>
 
     <!-- 移动端触控按键（关卡页面显示） -->
     <div id="touch-controls" class="hidden">
-      <div class="tc-group tc-left">
-        <div class="tc-btn" id="tc-up">▲</div>
-        <div class="tc-btn" id="tc-down">▼</div>
-      </div>
       <div class="tc-group tc-right">
         <div class="tc-btn skill" id="tc-field">J</div>
         <div class="tc-btn skill" id="tc-ion">K</div>
@@ -157,12 +159,12 @@
   <div id="menu-screen" class="screen">
     <img id="menu-orb" src="assets/electron.png" alt="">
     <h1>电子大冒险</h1>
-    <div class="sub">强激光场中的隧穿电离 · 电场加速 · 复合发光<br>（基于量子隧穿效应的横板闯关 Demo）</div>
+    <div class="sub">强激光场中的隧穿电离 · 电场加速 · 复合发光</div>
     <div class="sub mobile-hint">手机端会自动旋转为横屏，请将手机侧转握持</div>
     <button class="btn" id="btn-start">开始游戏</button>
     <button class="btn" id="btn-knowledge">知识讲解</button>
     <button class="btn" id="btn-back">返回AI教材</button>
-    <div class="sub" style="font-size:12px;color:#5c6899">v13 · 顺滑动画版 · 简单 / 困难双模式</div>
+    <div class="sub" style="font-size:12px;color:#5c6899">1.0.14</div>
   </div>
 
   <!-- 模式选择 -->
@@ -264,6 +266,7 @@ const screens = {
 const touchControls = $('touch-controls');
 function showScreen(name) {
   for (const k in screens) screens[k].classList.toggle('hidden', k !== name);
+  tutorialPopup.classList.add('hidden');
 }
 function hideAllScreens() {
   for (const k in screens) screens[k].classList.add('hidden');
@@ -290,6 +293,7 @@ function viewport() {
 // ===== 舞台适配：竖屏整体旋转 90° 横屏铺满 =====
 const stage = $('game-stage');
 const STAGE_W = 960, STAGE_H = 540;
+let stageFit = { s: 1, portrait: false };
 function fitStage() {
   if (!stage) return;
   const vp = viewport();
@@ -305,6 +309,7 @@ function fitStage() {
     s = Math.min(2, vw / STAGE_W, vh / STAGE_H);
     tf = 'scale(' + s + ')';
   }
+  stageFit = { s, portrait };
   stage.style.transform = tf;
   // 绕舞台中心变换，把中心对齐屏幕中心
   stage.style.left = (vw / 2 - STAGE_W / 2) + 'px';
@@ -381,7 +386,7 @@ function makeLevel(tutorial, hard) {
       // 首次遇到新机制时暂停并弹窗介绍（x 为触发位置，均在对应实体进入视野后）
       intros: [
         {x:0, t:'电子 · 操作与能量',
-         d:'你操控一颗被强激光电离出来的自由电子。\nW / S（手机用左侧 ▲▼）上下移动，场景自动向前滚动。\n能量 E 随时间消耗，耗尽则电子被强场俘获，游戏失败。\n能量没有上限，多多拾取光子与驶过电场储备能量。'},
+         d:'你操控一颗被强激光电离出来的自由电子。\nW / S（手机滑动屏幕）上下移动，场景自动向前滚动。\n能量 E 随时间消耗，耗尽则电子被强场俘获，游戏失败。\n能量没有上限，多多拾取光子与驶过电场储备能量。'},
         {x:240, t:'光子 · 能量补给',
          d:'前方黄色光子碰到即可吸收，能量 +15。\n物理上，电子在光场中通过吸收 / 释放光子交换能量。'},
         {x:500, t:'电场 · 加速获能',
@@ -529,6 +534,7 @@ function startGame(tutorial, hard) {
   state = S.PLAY;
   hideAllScreens();
   showTouchControls(isTouchDevice());
+  if (isTouchDevice()) flashHint('滑动屏幕上下移动电子');
 }
 
 function lose(reason) {
@@ -627,24 +633,32 @@ function backToMenu() {
   showTouchControls(false);
   showScreen('menu');
 }
-function bindHold(el, key) {
-  if (!el) return;
-  const on = e => { e.preventDefault(); keys[key] = true; el.classList.add('pressed'); };
-  const off = e => { e.preventDefault(); keys[key] = false; el.classList.remove('pressed'); };
-  el.addEventListener('touchstart', on, { passive: false });
-  el.addEventListener('touchend', off, { passive: false });
-  el.addEventListener('touchcancel', off, { passive: false });
-  el.addEventListener('mousedown', on);
-  el.addEventListener('mouseup', off);
-  el.addEventListener('mouseleave', off);
-}
 function bindTap(el, fn) {
   if (!el) return;
   el.addEventListener('touchstart', e => { e.preventDefault(); fn(); }, { passive: false });
   el.addEventListener('mousedown', e => { e.preventDefault(); fn(); });
 }
-bindHold($('tc-up'), 'KeyW');
-bindHold($('tc-down'), 'KeyS');
+// 手机端：在画布上滑动直接移动电子（1:1 跟随；竖屏旋转后滑动轴自动映射）
+let dragId = null, dragLast = null;
+const gameCanvas = $('game');
+gameCanvas.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || dragId !== null) return;
+  dragId = e.pointerId;
+  dragLast = { x: e.clientX, y: e.clientY };
+  try { gameCanvas.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件无活动指针时忽略 */ }
+});
+gameCanvas.addEventListener('pointermove', e => {
+  if (e.pointerId !== dragId || !dragLast) return;
+  const dx = e.clientX - dragLast.x, dy = e.clientY - dragLast.y;
+  dragLast = { x: e.clientX, y: e.clientY };
+  if (!G || state !== S.PLAY || G.paused) return;
+  const s = stageFit.s || 1;
+  const dLogical = stageFit.portrait ? -dx / s : dy / s;
+  G.ey = Math.max(24, Math.min(CH - 24, G.ey + dLogical));
+});
+function dragEnd(e) { if (e.pointerId === dragId) { dragId = null; dragLast = null; } }
+gameCanvas.addEventListener('pointerup', dragEnd);
+gameCanvas.addEventListener('pointercancel', dragEnd);
 bindTap($('tc-field'), useField);
 bindTap($('tc-ion'), fireIon);
 bindTap($('tc-menu'), () => { if (state === S.PLAY) backToMenu(); });
@@ -700,6 +714,34 @@ soundBtn.addEventListener('click', () => {
   refreshSoundBtn();
 });
 refreshSoundBtn();
+const fullBtn = $('full-btn');
+function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement; }
+function refreshFullBtn() {
+  const on = !!fsElement();
+  fullBtn.textContent = on ? '全屏：开' : '全屏：关';
+  fullBtn.classList.toggle('off', !on);
+}
+fullBtn.addEventListener('click', () => {
+  const de = document.documentElement;
+  if (fsElement()) {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) { const p = exit.call(document); if (p && p.catch) p.catch(() => {}); }
+  } else {
+    const req = de.requestFullscreen || de.webkitRequestFullscreen;
+    if (!req) { fullBtn.textContent = '全屏：不支持'; fullBtn.classList.add('off'); return; }
+    try {
+      const p = req.call(de, { navigationUI: 'hide' });
+      if (p && p.catch) p.catch(() => {
+        fullBtn.textContent = '全屏：受限';
+        fullBtn.classList.add('off');
+        setTimeout(refreshFullBtn, 1200);
+      });
+    } catch (e) { /* 手势被拒绝时保持当前状态 */ }
+  }
+});
+document.addEventListener('fullscreenchange', refreshFullBtn);
+document.addEventListener('webkitfullscreenchange', refreshFullBtn);
+refreshFullBtn();
 // 按钮按压反馈音（触控 tap 与键盘技能键各自挂钩处另有事件音）
 document.addEventListener('click', e => {
   if (e.target.closest('.btn')) SFX.click();
