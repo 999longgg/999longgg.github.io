@@ -1,0 +1,37 @@
+{
+  "version": "20261201-122047",
+  "files": {
+    "assets/aitext.css": {
+      "bytes": 78761,
+      "sha256": "2d563360b2cbce57d00b2460f22d7d144946247c03b1b2346eb6125958f4967d"
+    },
+    "assets/minigames.js": {
+      "bytes": 15986,
+      "sha256": "d3a2748f7c6421ec8e15382ed9fc1cbc76522bfc17f2ec707724b48b45aa6347"
+    },
+    "assets/photon-lab.js": {
+      "bytes": 40932,
+      "sha256": "d4b95869d6012041d01db5298b1238ba769e23e7aaa747dd8d87628d6c2caba9"
+    },
+    "assets/quantum-escape.js": {
+      "bytes": 10897,
+      "sha256": "a811136212039223b2fa52f51f355b93e501562d7a9eb1d42d0f8071cfe1ed94"
+    },
+    "assets/unified-theme.css": {
+      "bytes": 7841,
+      "sha256": "e9431ddbb546632e7b7991bb37b7244241283832d40196cc0922cfdfedacade8"
+    },
+    "feedback.txt": {
+      "bytes": 492,
+      "sha256": "531ffa19b38708e025f153c7ed46d098b7981c5822facad839d1cef2c962e983"
+    },
+    "index.html": {
+      "bytes": 2540,
+      "sha256": "b1df575e77f0ddd697d4c92db1ce791cfa440746da470caf0f751934209972dc"
+    },
+    "README.txt": {
+      "bytes": 2359,
+      "sha256": "da2db58b7ceb496a18e62fe2e87beec49af94c3f960f3cb74dd461f79a4ba0e0"
+    }
+  }
+}

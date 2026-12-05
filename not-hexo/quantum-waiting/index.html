@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>教材生成中 · 量子小游戏 Demo</title>
+<link rel="stylesheet" href="css/style.css?v=10">
+</head>
+<body>
+<div class="wrap">
+  <div class="demo-head">
+    <span class="tag">DEMO</span>
+    <span>issue #94 · 第 1 点：教材生成等待期的量子像素小游戏 · 三个游戏均已上线</span>
+  </div>
+  <div class="tools">
+    <button id="btnMute" type="button" title="静音">🔊 音效</button>
+    <button id="btnReplay" type="button" title="重新演示">↻ 重播演示</button>
+  </div>
+
+  <!-- ========== 等待卡片 ========== -->
+  <section class="card" id="waitCard" aria-live="polite">
+    <span class="corner tl"></span><span class="corner tr"></span>
+    <span class="corner bl"></span><span class="corner br"></span>
+
+    <div id="waitBody">
+      <div class="head">
+        <span class="badge"><span class="dot"></span>AI 教材</span>
+        <div>
+          <h1 class="title" id="cardTitle">教材生成中，请耐心等待</h1>
+          <p class="sub" id="cardSub">《量子隧穿与势垒》正在后台生成 —— 先进个小游戏消磨一下？</p>
+        </div>
+      </div>
+
+      <div class="progress">
+        <div class="bar" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="教材生成进度"></div>
+        <div class="meta">
+          <span class="stage"><span class="pulse"></span><span id="stageText">解析需求与知识点匹配</span></span>
+          <span><b id="pct">0</b>%</span>
+        </div>
+      </div>
+
+      <div class="games">
+        <div class="games-head">
+          <span>等待时的小游戏 · 3 选 1</span>
+          <span id="gamesHint">生成完成后才收起</span>
+        </div>
+        <div class="games-row">
+          <button class="tile" type="button" data-game="snake">
+            <span class="tag">已上线</span>
+            <canvas width="64" height="64" data-icon="snake" aria-hidden="true"></canvas>
+            <span class="name">量子贪吃蛇</span>
+            <span class="desc">吃量子泡沫，躲开势垒，别让波函数坍缩</span>
+            <span class="play">▶ 开始</span>
+          </button>
+          <button class="tile" type="button" data-game="slit">
+            <span class="tag">已上线</span>
+            <canvas width="64" height="64" data-icon="slit" aria-hidden="true"></canvas>
+            <span class="name">双缝干涉</span>
+            <span class="desc">一颗颗打光子，看条纹慢慢长出来</span>
+            <span class="play">▶ 开始</span>
+          </button>
+          <button class="tile" type="button" data-game="survivor">
+            <span class="tag">已上线</span>
+            <canvas width="64" height="64" data-icon="survivor" aria-hidden="true"></canvas>
+            <span class="name">波包幸存者</span>
+            <span class="desc">无尽肉鸽：活越久越强，五套攻击自己长出来</span>
+            <span class="play">▶ 开始</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="foot">
+        <span class="k">提示</span>
+        <span>教材在服务端后台生成，关闭游戏或切换页面都不会中断；本卡片与游戏只在生成期间出现，生成完成后由主站收起。</span>
+      </div>
+    </div>
+
+    <div class="done-panel" id="donePanel">
+      <div class="big">✓ 教材生成完成</div>
+      <div class="muted" id="doneMuted">《量子隧穿与势垒》已保存到我的教材 · 等待卡片与游戏已自动关闭</div>
+      <button class="ghost-btn" type="button" id="btnAgain">↻ 再演示一次</button>
+    </div>
+  </section>
+</div>
+
+<!-- ========== 游戏弹层（三个游戏共用外壳） ========== -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+  <div class="panel">
+    <div class="panel-top">
+      <div class="panel-title"><span id="panelTitle">量子贪吃蛇</span><small id="panelSub">等待时的小游戏 · 不影响生成</small></div>
+      <button class="icon-btn" id="btnClose" type="button" aria-label="关闭游戏">✕</button>
+    </div>
+
+    <div class="hud" id="hud"></div>
+
+    <div class="board" id="board">
+      <canvas id="stage" width="384" height="384" aria-label="游戏画面"></canvas>
+      <div class="fx"></div>
+
+      <div class="overlay-game" id="stageStart">
+        <h3 id="startTitle"></h3>
+        <p id="startText"></p>
+        <button class="pixel-btn" type="button" id="btnStart">开始</button>
+        <p class="start-hint" id="startHint"></p>
+      </div>
+
+      <div class="overlay-game" id="stageOver">
+        <h3 id="overTitle"></h3>
+        <div class="score" id="overScore">0</div>
+        <p id="overNote"></p>
+        <button class="pixel-btn" type="button" id="btnRestart">再来一局</button>
+      </div>
+
+      <div id="stageExtra"></div>
+    </div>
+
+    <div class="controls" id="controls"></div>
+    <div class="legend" id="legend"></div>
+    <div class="keys"><span id="keysText"></span><span id="pauseHint"></span></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/snake.js?v=10"></script>
+<script src="js/slit.js?v=10"></script>
+<script src="js/survivor.js?v=10"></script>
+<script src="js/core.js?v=10"></script>
+</body>
+</html>

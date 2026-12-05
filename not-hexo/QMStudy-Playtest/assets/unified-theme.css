@@ -1,0 +1,214 @@
+/* ==========================================================================
+   QMStudy unified visual layer
+   - UI: PingFang / system sans; reading and display: Songti serif.
+   - Warm paper palette, deep cobalt accent, 8px controls.
+   No font binaries are bundled; the browser uses fonts installed on the OS.
+   ========================================================================== */
+:root {
+  --qm-bg: #f4f7fb;
+  --qm-panel: #ffffff;
+  --qm-panel-raised: #edf2f8;
+  --qm-text: #121722;
+  --qm-muted: #5f6b7a;
+  --qm-line: #dfe6f0;
+  --qm-axis: #cbd5e1;
+  --qm-accent: #1f4d9a;
+  --qm-accent-strong: #173d7a;
+  --qm-accent-soft: rgba(31, 77, 154, .09);
+  /* aitest 落地页等内联样式使用的别名（暗色下 --qm-text/--qm-line 会随之切换） */
+  --qm-ink: var(--qm-text);
+  --qm-border: var(--qm-line);
+
+  --qm-ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --qm-unified-font: var(--qm-ui-font);
+  --qm-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  --qm-display: var(--qm-serif);
+  --qm-mono: "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-body: var(--qm-ui-font);
+  --font-display: var(--qm-serif);
+  --font-mono: var(--qm-mono);
+  --serif: var(--qm-serif);
+  --sans: var(--qm-ui-font);
+  --mono: var(--qm-mono);
+
+  /* Cross-module palette aliases. */
+  --bg: var(--qm-bg, #f4f6f9);
+  --paper: var(--qm-bg, #f4f6f9);
+  --panel: var(--qm-panel, #ffffff);
+  --card: var(--qm-panel, #ffffff);
+  --card-2: var(--qm-panel-raised, #f8f9fa);
+  --ink: var(--qm-text, #1a1a2e);
+  --ink-2: var(--qm-muted, #595959);
+  --ink-3: var(--qm-muted, #595959);
+  --muted: var(--qm-muted, #595959);
+  --line: var(--qm-line, #e0e0e0);
+  --line-2: var(--qm-line, #e0e0e0);
+  --line-soft: color-mix(in srgb, var(--qm-line, #e0e0e0) 70%, transparent);
+  --axis: var(--qm-axis, #cccccc);
+  --accent: var(--qm-accent, #2563eb);
+  --amber: var(--qm-accent, #2563eb);
+  --navy: var(--qm-accent, #2563eb);
+  --navy-2: var(--qm-accent, #2563eb);
+  --cyan: var(--qm-accent, #2563eb);
+  --cyan-2: var(--qm-accent, #2563eb);
+  --accent-soft: color-mix(in srgb, var(--qm-accent, #2563eb) 10%, transparent);
+  --grid: rgba(90, 80, 65, .035);
+  --grid-2: rgba(90, 80, 65, .035);
+  --radius: 8px;
+}
+
+[data-theme="dark"] {
+  --qm-bg: #1b1436;
+  --qm-panel: #241b40;
+  --qm-panel-raised: #2c224c;
+  --qm-text: #f2eefb;
+  --qm-muted: #b7add0;
+  --qm-line: #3a2e58;
+  --qm-axis: #4b3d70;
+  --qm-accent: #b7a4ff;
+  --qm-accent-strong: #cbbdff;
+  --qm-accent-soft: rgba(183, 164, 255, .16);
+
+  --bg: var(--qm-bg);
+  --paper: var(--qm-bg);
+  --panel: var(--qm-panel);
+  --card: var(--qm-panel);
+  --card-2: var(--qm-panel-raised);
+  --ink: var(--qm-text);
+  --ink-2: var(--qm-muted);
+  --ink-3: var(--qm-muted);
+  --muted: var(--qm-muted);
+  --line: var(--qm-line);
+  --line-2: var(--qm-line);
+  --axis: var(--qm-axis);
+  --accent: var(--qm-accent);
+  --amber: var(--qm-accent);
+  --navy: var(--qm-accent);
+  --navy-2: var(--qm-accent);
+  --cyan: var(--qm-accent);
+  --cyan-2: var(--qm-accent);
+  --accent-soft: color-mix(in srgb, var(--qm-accent) 12%, transparent);
+}
+
+html, body, button, input, textarea, select, option {
+  font-family: var(--qm-ui-font) !important;
+}
+body {
+  font-family: var(--qm-ui-font) !important;
+}
+/* Preserve MathJax's own MJXTEX font declarations: overriding them with
+   font-family:initial breaks radicals and other math glyph metrics.
+   Native MathML and KaTeX MathML may still use their browser-native fonts. */
+math, math *, .katex, .katex * {
+  font-family: initial !important;
+}
+
+/* Shared academic geometry. */
+.global-site-nav,
+body[data-site-page="selftest"] .hero,
+body[data-site-page="selftest"] .panel,
+body[data-site-page="selftest"] .progressBox,
+body[data-site-page="selftest"] .badge,
+body[data-site-page="selftest"] .readout,
+body[data-site-page="selftest"] .scoreBox,
+body[data-site-page="selftest"] input,
+body[data-site-page="selftest"] select,
+body[data-site-page="selftest"] textarea,
+body[data-site-page="selftest"] button,
+body[data-site-page="report"] .panel,
+body[data-site-page="report"] button,
+body[data-site-page="report"] input,
+body[data-site-page="graph"] .toolbar,
+body[data-site-page="graph"] .detail-panel,
+body[data-site-page="graph"] button,
+body[data-site-page="admin"] .panel,
+body[data-site-page="admin"] button,
+button, input, textarea, select {
+  border-radius: 8px !important;
+}
+
+.global-site-nav {
+  border-radius: 0 !important;
+}
+
+/* AI 自测落地页（/aitest）同样挂坐标纸画布，否则深色模式下页面底色保持白色。 */
+body[data-site-page="aitest"],
+body[data-site-page="aitext"] {
+  background-color: var(--qm-bg, #f4f6f9) !important;
+  background-image:
+    linear-gradient(rgba(125,125,125,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125,125,125,.05) 1px, transparent 1px) !important;
+  background-size: 2rem 2rem !important;
+  color: var(--qm-text, #1a1a2e) !important;
+}
+/* Self-test adopts the same paper/grid/panel language as the textbook. */
+body[data-site-page="selftest"] {
+  background-color: var(--qm-bg, #f4f6f9) !important;
+  background-image:
+    linear-gradient(rgba(125,125,125,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125,125,125,.05) 1px, transparent 1px) !important;
+  background-size: 2rem 2rem !important;
+  color: var(--qm-text, #1a1a2e) !important;
+}
+body[data-site-page="selftest"] .hero,
+body[data-site-page="selftest"] .panel,
+body[data-site-page="selftest"] .progressBox {
+  background: var(--qm-panel, #fff) !important;
+  border-color: var(--qm-line, #e0e0e0) !important;
+  box-shadow: none !important;
+}
+body[data-site-page="selftest"] .hero::after,
+body[data-site-page="selftest"] .panel::before { display: none !important; }
+body[data-site-page="selftest"] input,
+body[data-site-page="selftest"] select,
+body[data-site-page="selftest"] textarea {
+  background: var(--qm-panel, #fff) !important;
+  color: var(--qm-text, #1a1a2e) !important;
+  border-color: var(--qm-line, #e0e0e0) !important;
+  box-shadow: none !important;
+}
+body[data-site-page="selftest"] .primary,
+body[data-site-page="selftest"] .secondary {
+  background: transparent !important;
+  color: var(--qm-accent, #2563eb) !important;
+  border: 1px solid var(--qm-accent, #2563eb) !important;
+  box-shadow: none !important;
+}
+body[data-site-page="selftest"] .primary:hover,
+body[data-site-page="selftest"] .secondary:hover {
+  color: var(--qm-text, #1a1a2e) !important;
+  filter: none !important;
+}
+body[data-site-page="selftest"] .chip {
+  color: var(--qm-accent, #2563eb) !important;
+  background: transparent !important;
+  border-color: var(--qm-line, #e0e0e0) !important;
+}
+
+/* Strategy pages share the same page canvas and controls. */
+body[data-site-page="report"],
+body[data-site-page="admin"],
+body[data-site-page="graph"] {
+  background-color: var(--qm-bg, #f4f6f9) !important;
+  color: var(--qm-text, #1a1a2e) !important;
+}
+body[data-site-page="report"] .panel,
+body[data-site-page="admin"] .panel,
+body[data-site-page="graph"] .toolbar,
+body[data-site-page="graph"] .detail-panel,
+body[data-site-page="graph"] .overlay .box {
+  background: var(--qm-panel, #fff) !important;
+  border-color: var(--qm-line, #e0e0e0) !important;
+  box-shadow: none !important;
+}
+.global-site-nav { font-family: var(--qm-unified-font) !important; }
+
+/* AI 自测统一页：内嵌子视图（?embed=1）隐藏重复导航条，让练习/测验看起来像同一页的一部分 */
+html.embed .global-site-nav { display: none !important; }
+
+/* v3.1: strategy pages use the single common navigation theme control. */
+body[data-site-page="report"] > #qm-theme-toggle,
+body[data-site-page="graph"] #qm-theme-toggle,
+body[data-site-page="admin"] > #qm-theme-toggle {
+  display: none !important;
+}
