@@ -50,11 +50,12 @@ function tone(f0, f1, dur, type, vol, delay) {
 const SFX = {
   click: () => tone(520, 520, 0.06, 'square', 0.3),
   photon: () => tone(880, 1320, 0.09, 'square', 0.4),
-  ion: () => tone(660, 990, 0.1, 'triangle', 0.45),
+  ion: () => { tone(150, 65, 0.22, 'sine', 0.55); tone(300, 120, 0.1, 'triangle', 0.22); },
   fieldpass: () => tone(220, 660, 0.25, 'sawtooth', 0.3),
   fire: () => tone(1200, 300, 0.14, 'square', 0.4),
   ionize: () => { tone(300, 80, 0.2, 'sawtooth', 0.4); tone(1500, 200, 0.12, 'square', 0.2); },
   field: () => tone(380, 760, 0.3, 'sine', 0.4),
+  thin: () => { tone(1600, 240, 0.16, 'sawtooth', 0.28); tone(150, 60, 0.2, 'sine', 0.45, 0.05); },
   tunnel: () => { tone(520, 520, 0.08, 'sine', 0.4); tone(780, 780, 0.08, 'sine', 0.4, 0.08); tone(1040, 1560, 0.16, 'sine', 0.4, 0.16); },
   lose: () => tone(300, 60, 0.6, 'sawtooth', 0.35),
   capture: () => { tone(440, 880, 0.4, 'sine', 0.35); tone(660, 1320, 0.5, 'sine', 0.25, 0.1); },

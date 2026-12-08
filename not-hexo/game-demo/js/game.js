@@ -50,6 +50,9 @@ function startGame(tutorial, hard) {
     fieldCharges: L.barriers.length,   // 外加电场次数 = 势垒数量
     projectiles: [],
     effects: [],
+    carried: [],      // 已拾取跟随中的离子（世界坐标，平滑吸附到电子身后槽位）
+    charging: [],     // 消耗中：加速冲向电子的离子
+    shake: null,      // 屏幕晃动 {t0,dur,amp}
     time: 0,          // 游戏时钟（毫秒），教学 tip 显示期间以 5% 流速推进
     now: 0,
     boostUntil: 0,    // 电场给予的滚动加速截止时间
@@ -64,7 +67,7 @@ function startGame(tutorial, hard) {
   L.fields.forEach(f => f.used = false);
   L.ions.forEach(i => i.taken = false);
   L.enemies.forEach((e, i) => { e.alive = true; e.phase = i * 1.7; e.r = 16; });
-  L.barriers.forEach(b => { b.passed = false; b.thinnedUntil = 0; });
+  L.barriers.forEach(b => { b.passed = false; b.thinnedUntil = 0; b.flashT = 0; });
   state = S.PLAY;
   hideAllScreens();
   showTouchControls(isTouchDevice());
@@ -90,9 +93,20 @@ function useField() {
     if (d >= -20 && d <= 1000 && (!best || d < best.d)) best = { b, d };
   }
   if (!best) { flashHint('前方 1000px 内没有势垒'); return; }
-  best.b.thinnedUntil = G.now + 8000;
+  // 该垒已变薄或箭头在途时不重复消耗次数（保住每垒一次变薄机会）
+  if (G.now < best.b.thinnedUntil ||
+      G.effects.some(e => e.type === 'fieldpierce' && e.b === best.b && !e.thinned)) {
+    flashHint('该势垒已在变薄中');
+    return;
+  }
   G.fieldCharges--;
-  G.effects.push({ type:'field', x: best.b.x, y: CH / 2, t0: G.now });
+  // 变薄不立即生效：箭头尖端生长到势垒中心时才触发（见 update 的 fieldpierce 判定）
+  G.effects.push({
+    type: 'fieldpierce', x: best.b.x,
+    x0: best.b.x - 20, x1: best.b.x + best.b.w0 * 0.5 + 20,
+    triggerX: best.b.x + best.b.w0 / 2, b: best.b, thinned: false,
+    ys: [119, 194, 270, 346, 421], t0: G.now,
+  });
   SFX.field();
 }
 
@@ -102,9 +116,60 @@ function fireIon() {
   if (G.energy <= 10) { flashHint('能量不足（发射光子需 >10）'); return; }
   G.ions--;
   G.energy -= 10;
-  G.projectiles.push({ x: G.ex + 20, y: G.ey, vx: 700 });
-  G.effects.push({ type:'recombine', x: G.ex, y: G.ey, t0: G.now });
-  SFX.fire();
+  const io = G.carried.pop();
+  G.charging.push({ x: io.x, y: io.y, sp: 160 });
+}
+
+// ===== 携带离子跟随 =====
+// 槽位：电子身后每列最多 3 个（列内垂直居中），新离子加入时旧离子平滑让位
+function updateCarried(dt) {
+  const k = 1 - Math.exp(-18 * dt);
+  let idx = 0, left = G.carried.length, col = 0;
+  while (left > 0) {
+    const cnt = Math.min(3, left);
+    for (let j = 0; j < cnt; j++) {
+      const io = G.carried[idx++];
+      const tx = G.ex - 26 - col * 28;
+      const ty = G.ey + (j - (cnt - 1) / 2) * 28;
+      io.x += (tx - io.x) * k;
+      io.y += (ty - io.y) * k;
+    }
+    left -= cnt; col++;
+  }
+}
+
+// ===== 粒子爆发（白色离子冲撞 / 红色敌人碎屑，0.5s 生命周期，末段 40% 渐隐） =====
+function makeBurst(type, x, y) {
+  const parts = [];
+  const n = type === 'ionburst' ? 14 : 16;
+  for (let i = 0; i < n; i++) {
+    if (type === 'ionburst') {
+      const a = Math.random() * Math.PI * 2;
+      parts.push({ a, sp: 60 + Math.random() * 110, r: 1.5 + Math.random() * 1.8 });
+    } else {
+      parts.push({
+        vx: (Math.random() * 2 - 1) * 70,
+        vy: -30 + Math.random() * 70,
+        r: 1.5 + Math.random() * 2,
+        c: ['#ff6b6b', '#ff9d9d', '#ffb3b3'][i % 3],
+      });
+    }
+  }
+  return { type, x, y, t0: G.now, parts };
+}
+
+// 贯穿箭头尖端世界 x：420ms 内 u² 加速生长
+function pierceTip(e, now) {
+  const u = Math.min(1, (now - e.t0) / 420);
+  return e.x0 + (e.x1 - e.x0) * u * u;
+}
+
+function shakeOffset() {
+  if (!G || !G.shake) return null;
+  const age = (G.now - G.shake.t0) / G.shake.dur;
+  if (age >= 1) { G.shake = null; return null; }
+  const a = G.shake.amp * (1 - age);
+  return { x: (Math.random() * 2 - 1) * a, y: (Math.random() * 2 - 1) * a };
 }
 
 // ===== 结束动画 =====
@@ -186,9 +251,25 @@ function update(dt, t) {
   if (G.finale) updateFinale(dt);
   else G.ex += (G.now < G.boostUntil ? BOOST_SCROLL : SCROLL) * dt;
   if (state !== S.PLAY) return;   // updateFinale 已弹结算
+  updateCarried(dt);
+
+  // 箭头尖端到达势垒中心才变薄：此刻起算 8s 时效，并触发势垒闪白
+  for (const e of G.effects) {
+    if (e.type !== 'fieldpierce' || e.thinned) continue;
+    if (pierceTip(e, G.now) >= e.triggerX) {
+      e.thinned = true;
+      e.durMs = (G.now - e.t0) + 8000;
+      if (!e.b.passed) {
+        e.b.thinnedUntil = G.now + 8000;
+        e.b.flashT = G.now;
+        G.shake = { t0: G.now, dur: 320, amp: 6 };
+        SFX.thin();
+      }
+    }
+  }
 
   if (!locked) {
-    G.energy -= 1.5 * dt;
+    G.energy -= (hardMode ? 3 : 1.5) * dt;
     if (G.energy <= 0) { G.energy = 0; return lose('能量耗尽，电子被强场俘获'); }
 
     for (const p of L.photons) {
@@ -215,6 +296,7 @@ function update(dt, t) {
       if (Math.hypot(io.x - G.ex, io.y - G.ey) < 24) {
         io.taken = true;
         G.ions++;
+        G.carried.push({ x: io.x, y: io.y });
         G.effects.push({ type:'pickup', x:io.x, y:io.y, t0:G.now });
         SFX.ion();
       }
@@ -240,14 +322,36 @@ function update(dt, t) {
       return lose('电子被杂质原子捕获');
     }
   }
+  // 消耗中的离子：加速冲向电子中心，命中瞬间震屏 + 白色粒子 + 发射光子
+  for (const c of G.charging) {
+    const dx = G.ex - c.x, dy = G.ey - c.y;
+    const d = Math.hypot(dx, dy);
+    c.sp += 4200 * dt;
+    const step = c.sp * dt;
+    if (d <= Math.max(6, step)) {
+      c.dead = true;
+      G.shake = { t0: G.now, dur: 240, amp: 7 };
+      G.effects.push(makeBurst('ionburst', G.ex, G.ey));
+      G.projectiles.push({ x: G.ex + 20, y: G.ey, vx: 900, trail: [] });
+      SFX.fire();
+    } else {
+      c.x += dx / d * step;
+      c.y += dy / d * step;
+    }
+  }
+  G.charging = G.charging.filter(c => !c.dead);
+
   for (const pr of G.projectiles) {
     pr.x += pr.vx * dt;
+    pr.trail.push({ x: pr.x, y: pr.y });
+    if (pr.trail.length > 8) pr.trail.shift();
     for (const e of L.enemies) {
       if (!e.alive) continue;
       if (Math.hypot(e.x - pr.x, e.y - pr.y) < e.r + 8) {
         e.alive = false;
         pr.dead = true;
-        G.effects.push({ type:'ionize', x:e.x, y:e.y, t0:G.now });
+        G.shake = { t0: G.now, dur: 260, amp: 8 };
+        G.effects.push(makeBurst('enemyburst', e.x, e.y));
         SFX.ionize();
       }
     }

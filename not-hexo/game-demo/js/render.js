@@ -8,6 +8,10 @@ function render(t) {
 
   ctx.fillStyle = '#070b1c';
   ctx.fillRect(0, 0, CW, CH);
+  // 屏幕晃动只作用于世界层（HUD 不晃）；底色先铺满，晃出的边缝不留白
+  const sh = shakeOffset();
+  ctx.save();
+  if (sh) ctx.translate(sh.x, sh.y);
   const bg = tex('background');
   if (bg) {
     // 星空背景慢速视差滚动；镜像平铺消除水平接缝
@@ -108,6 +112,13 @@ function render(t) {
     ctx.fillText('势垒 V=' + b.v, sx + w / 2, 24);
     ctx.fillText(thinned ? '外加电场生效中' : 'W0=' + Math.round(w), sx + w / 2, 42);
     ctx.textAlign = 'left';
+    // 变薄瞬间的快速闪白
+    if (b.flashT && G.now - b.flashT < 240) {
+      ctx.globalAlpha = 0.85 * (1 - (G.now - b.flashT) / 240);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(sx, 0, w, CH);
+      ctx.globalAlpha = 1;
+    }
   }
 
   // 光子（拾取）
@@ -134,6 +145,22 @@ function render(t) {
     });
   }
 
+  // 携带跟随 / 消耗冲撞中的离子（图层在电子之下）
+  for (const io of G.carried) {
+    drawSpin('ion', io.x - cam, io.y, 26, 26, -t / 800, () => {
+      ctx.fillStyle = '#5dff9e';
+      ctx.fillRect(-8, -8, 16, 16);
+      ctx.strokeStyle = 'rgba(93,255,158,0.5)';
+      ctx.strokeRect(-11, -11, 22, 22);
+    });
+  }
+  for (const c of G.charging) {
+    drawSpin('ion', c.x - cam, c.y, 26, 26, -t / 300, () => {
+      ctx.fillStyle = '#5dff9e';
+      ctx.fillRect(-8, -8, 16, 16);
+    });
+  }
+
   // 敌人
   for (const e of G.level.enemies) {
     if (!e.alive) continue;
@@ -150,13 +177,27 @@ function render(t) {
     });
   }
 
-  // 发射的光子弹
+  // 发射的光子弹：压扁贴图 + 渐隐拖尾
   for (const pr of G.projectiles) {
     const sx = pr.x - cam;
-    drawSpin('photon', sx, pr.y, 16, 16, t / 250, () => {
+    const tr = pr.trail;
+    for (let i = 0; i < tr.length; i++) {
+      const a = (i + 1) / tr.length;
+      ctx.globalAlpha = a * a * 0.45;
+      ctx.fillStyle = a > 0.6 ? '#fff3a0' : '#ffd94d';
+      ctx.beginPath();
+      ctx.ellipse(tr[i].x - cam, tr[i].y, 3 + a * 6, (3 + a * 6) * 0.4, 0, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.translate(Math.round(sx), Math.round(pr.y));
+    ctx.scale(1.5, 0.62);
+    if (!drawTex('photon', 0, 0, 16, 16)) {
       ctx.fillStyle = '#fff3a0';
       ctx.beginPath(); ctx.arc(0, 0, 6, 0, 7); ctx.fill();
-    });
+    }
+    ctx.restore();
   }
 
   // 原子核（终点）；捕获后脉动光晕
@@ -252,6 +293,8 @@ function render(t) {
     ctx.fillText(h.t, sx, 60);
   }
 
+  ctx.restore();   // 结束世界层晃动变换
+
   drawHUD(t);
 
   if (hintMsg.text && t - hintMsg.t0 < 1800) {
@@ -265,13 +308,62 @@ function render(t) {
   updateTip(t);
 }
 
+function effectDur(e) {
+  if (e.type === 'capture') return 1400;
+  if (e.type === 'fieldpierce') return e.durMs || 8420;
+  if (e.type === 'enemyburst') return 1200;
+  if (e.type === 'ionburst') return 500;
+  return 900;
+}
 function drawEffects(t) {
-  G.effects = G.effects.filter(e => t - e.t0 < (e.type === 'capture' ? 1400 : 900));
+  G.effects = G.effects.filter(e => t - e.t0 < effectDur(e));
   for (const e of G.effects) {
-    const dur = e.type === 'capture' ? 1400 : 900;
+    const dur = effectDur(e);
     const age = (t - e.t0) / dur;
     const sx = e.x - camX();
     if (sx < -200 || sx > CW + 200) continue;
+    if (e.type === 'ionburst' || e.type === 'enemyburst') {
+      // 前 60% 全亮，末段 40% 渐隐（含在生命周期内）；红色碎屑生命周期更长
+      const ageS = (t - e.t0) / 1000;
+      ctx.globalAlpha = age < 0.6 ? 1 : Math.max(0, 1 - (age - 0.6) / 0.4);
+      for (const p of e.parts) {
+        if (e.type === 'ionburst') {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(sx + Math.cos(p.a) * p.sp * ageS, e.y + Math.sin(p.a) * p.sp * ageS, p.r, 0, 7);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = p.c;
+          ctx.beginPath();
+          ctx.arc(sx + p.vx * ageS, e.y + p.vy * ageS + 160 * ageS * ageS, p.r, 0, 7);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    if (e.type === 'fieldpierce') {
+      // 外加电场：纯白 5px 箭头自垒左-20 加速生长至垒右+20，变薄后保持 8s
+      const ageMs = t - e.t0;
+      const sx0 = e.x0 - camX(), st = pierceTip(e, t) - camX();
+      ctx.globalAlpha = ageMs < dur - 500 ? 1 : Math.max(0, 1 - (ageMs - (dur - 500)) / 500);
+      const flow = (t / 12) % 48;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5;
+      for (const ly of e.ys) {
+        ctx.beginPath(); ctx.moveTo(sx0, ly); ctx.lineTo(st, ly); ctx.stroke();
+        for (let ax = sx0 + 10 + flow; ax < st - 6; ax += 48) {
+          ctx.beginPath();
+          ctx.moveTo(ax - 9, ly - 8); ctx.lineTo(ax, ly); ctx.lineTo(ax - 9, ly + 8);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(st - 12, ly - 10); ctx.lineTo(st, ly); ctx.lineTo(st - 12, ly + 10);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      continue;
+    }
     ctx.globalAlpha = 1 - age;
     if (e.type === 'tunnel') {
       ctx.strokeStyle = '#c79bff';
@@ -285,18 +377,8 @@ function drawEffects(t) {
       ctx.strokeStyle = '#ff9d5c';
       ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(sx, e.y, 12 + age * 90, 0, 7); ctx.stroke();
-    } else if (e.type === 'ionize') {
-      ctx.strokeStyle = '#ff6b6b';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.047;
-        ctx.beginPath();
-        ctx.moveTo(sx + Math.cos(a) * 10, e.y + Math.sin(a) * 10);
-        ctx.lineTo(sx + Math.cos(a) * (20 + age * 40), e.y + Math.sin(a) * (20 + age * 40));
-        ctx.stroke();
-      }
     } else {
-      ctx.strokeStyle = e.type === 'field' ? '#c79bff' : '#ffd94d';
+      ctx.strokeStyle = '#ffd94d';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(sx, e.y, 12 + age * 30, 0, 7); ctx.stroke();
     }
