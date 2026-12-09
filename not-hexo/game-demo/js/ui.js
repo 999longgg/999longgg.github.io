@@ -10,10 +10,12 @@ const screens = {
 const touchControls = $('touch-controls');
 function showScreen(name) {
   for (const k in screens) screens[k].classList.toggle('hidden', k !== name);
+  if (name !== 'result') stopScoreSettlement();
   hideIntro();
 }
 function hideAllScreens() {
   for (const k in screens) screens[k].classList.add('hidden');
+  stopScoreSettlement();
 }
 function showTouchControls(show) {
   touchControls.classList.toggle('hidden', !show);
@@ -87,6 +89,9 @@ function positionTip() {
 // ===== 结果页 =====
 function showResult(kind) {
   hideIntro();
+  stopScoreSettlement();
+  $('score-board').classList.add('hidden');
+  screens.result.classList.toggle('with-score', kind === 'win');
   const title = $('result-title'), sub = $('result-sub');
   const modeTag = tutorialMode ? '教程' : (hardMode ? '困难模式' : '简单模式');
   if (kind === 'win') {
@@ -106,10 +111,12 @@ function showResult(kind) {
   state = S.RESULT;
   showTouchControls(false);
   showScreen('result');
+  if (kind === 'win') startScoreSettlement();
 }
 
 function backToMenu() {
   hideIntro();
+  stopScoreSettlement();
   state = S.MENU;
   showTouchControls(false);
   showScreen('menu');

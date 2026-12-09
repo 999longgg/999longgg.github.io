@@ -313,6 +313,7 @@ function effectDur(e) {
   if (e.type === 'fieldpierce') return e.durMs || 8420;
   if (e.type === 'enemyburst') return 1200;
   if (e.type === 'ionburst') return 500;
+  if (e.type === 'scorepop') return 1000;
   return 900;
 }
 function drawEffects(t) {
@@ -361,6 +362,21 @@ function drawEffects(t) {
         ctx.moveTo(st - 12, ly - 10); ctx.lineTo(st, ly); ctx.lineTo(st - 12, ly + 10);
         ctx.stroke();
       }
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    if (e.type === 'scorepop') {
+      // 即时飘分：白色像素分值向上滑入（easeOut 上升 34px），末段渐隐，总时长 1s
+      const rise = 1 - Math.pow(1 - age, 3);
+      const sy = Math.round(e.y - 16 - 34 * rise);
+      ctx.globalAlpha = age < 0.55 ? 1 : Math.max(0, 1 - (age - 0.55) / 0.45);
+      ctx.font = '24px ' + FONT;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(7,11,28,0.85)';
+      ctx.fillText('+' + e.val, Math.round(sx) + 2, sy + 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('+' + e.val, Math.round(sx), sy);
+      ctx.textAlign = 'left';
       ctx.globalAlpha = 1;
       continue;
     }

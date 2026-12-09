@@ -60,6 +60,8 @@ const SFX = {
   lose: () => tone(300, 60, 0.6, 'sawtooth', 0.35),
   capture: () => { tone(440, 880, 0.4, 'sine', 0.35); tone(660, 1320, 0.5, 'sine', 0.25, 0.1); },
   win: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.12, 'square', 0.3, i * 0.1)); },
+  score: () => tone(660, 990, 0.07, 'square', 0.22),
+  scoreDone: () => { tone(784, 784, 0.09, 'square', 0.25); tone(1175, 1175, 0.14, 'square', 0.25, 0.09); },
 };
 // ===== 音乐 / 音效 双开关 + 音量滑条（右上齿轮的设置面板内） =====
 const musicBtn = $('music-btn'), sfxBtn = $('sfx-btn');

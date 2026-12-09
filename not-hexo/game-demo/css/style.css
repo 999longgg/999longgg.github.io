@@ -139,6 +139,47 @@ h1 { font-size:48px; letter-spacing:8px; color:var(--accent);
 .result-title { font-size:48px; letter-spacing:4px; text-shadow:4px 4px 0 rgba(4,8,20,.6); }
 .win { color:#7dff9e; } .lose { color:#ff7d7d; }
 
+/* ===== 分数结算（通关结果页）：亮黄标题 + 白色逐项得分 + 白线 + 大号总分 ===== */
+#score-board { position:relative; width:min(420px, 92vw); padding:12px 18px 14px;
+  background:rgba(20,27,61,0.92);
+  box-shadow: 0 -3px 0 0 var(--edge), 0 3px 0 0 var(--edge),
+    -3px 0 0 0 var(--edge), 3px 0 0 0 var(--edge), 6px 6px 0 0 rgba(4,8,20,.5); }
+.sb-title { color:#ffd94d; font-size:18px; letter-spacing:6px; text-align:center; margin-bottom:8px;
+  text-shadow:2px 2px 0 rgba(4,8,20,.6); }
+#sb-scroll { overflow-y:auto; max-height:min(176px, 26vh);
+  scrollbar-width:thin; scrollbar-color:#ffffff var(--deep); }
+#sb-scroll::-webkit-scrollbar { width:10px; }
+#sb-scroll::-webkit-scrollbar-track { background:var(--deep); }
+#sb-scroll::-webkit-scrollbar-thumb { background:#ffffff; border:3px solid var(--deep); }
+#sb-scroll::-webkit-scrollbar-thumb:hover { background:#ffd94d; }
+.sb-row { display:flex; justify-content:space-between; align-items:baseline;
+  color:#ffffff; font-size:13px; line-height:24px; }
+.sb-row.active .sb-val { text-shadow:0 0 8px rgba(255,255,255,.9); }
+.sb-line { height:2px; background:#ffffff; margin:8px 0 6px; }
+.sb-total { display:flex; justify-content:space-between; align-items:baseline; color:#ffffff; }
+.sb-total-name { font-size:15px; letter-spacing:2px; }
+#sb-total-val { font-size:24px; text-shadow:2px 2px 0 rgba(4,8,20,.6); }
+#sb-fx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+/* 粒子画布垫底，文字层在其上（避免覆盖层合成导致文字层丢失） */
+#score-board > :not(#sb-fx) { position:relative; }
+/* 通关带结算板时压缩结果页布局，保证小屏放得下 */
+#result-screen.with-score { gap:12px; }
+#result-screen.with-score .result-title { font-size:32px; }
+#result-screen.with-score .btn { padding:10px 24px; font-size:20px; }
+#result-screen.with-score .btn.small { padding:8px 18px; font-size:12px; }
+@media (max-height:520px) {
+  #result-screen.with-score { gap:8px; padding:12px; }
+  #result-screen.with-score .result-title { font-size:24px; }
+  #result-screen.with-score .sub { line-height:1.4; }
+  #score-board { padding:8px 14px 10px; }
+  .sb-title { font-size:14px; margin-bottom:4px; }
+  .sb-row { font-size:12px; line-height:20px; }
+  #sb-scroll { max-height:24vh; }
+  .sb-line { margin:6px 0 4px; }
+  #sb-total-val { font-size:20px; }
+  #result-screen.with-score .btn { padding:8px 20px; font-size:16px; }
+}
+
 /* 教程机制 tip：挂在舞台内随画面缩放/旋转，跟随锚点实体，5 秒后渐隐 500ms */
 #tutorial-tip { position:absolute; z-index:6; width:300px; pointer-events:none;
   background:rgba(20,27,61,0.92); padding:12px 14px;

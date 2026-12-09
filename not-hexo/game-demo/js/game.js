@@ -60,6 +60,7 @@ function startGame(tutorial, hard) {
     introIndex: 0,
     loseReason: '',
     finale: null,     // 结束动画状态机（decel → approach → spiral → orbit）
+    score: newScore(),   // 分数体系：各事件累计分（能量分通关时结算）
   };
   hideIntro();
   hintMsg = { text:'', t0:0 };
@@ -212,6 +213,7 @@ function updateFinale(dt) {
     G.ex = N.x + Math.cos(a) * FIN_ORBIT_R;
     G.ey = N.y + Math.sin(a) * FIN_ORBIT_R;
     if (el >= FIN_ORBIT_MS) {
+      G.score.energy = Math.round(G.energy) * 10;   // 能量值得分 = 剩余能量 × 10
       state = S.RESULT;
       showResult('win');
       return;
@@ -264,6 +266,7 @@ function update(dt, t) {
         e.b.flashT = G.now;
         G.shake = { t0: G.now, dur: 320, amp: 6 };
         SFX.thin();
+        addScore('thin', e.b.x + e.b.w0 / 2, G.ey);
       }
     }
   }
@@ -278,6 +281,7 @@ function update(dt, t) {
         p.taken = true;
         G.energy += 15;
         G.effects.push({ type:'pickup', x:p.x, y:p.y, t0:G.now });
+        addScore('photon', p.x, p.y);
         SFX.photon();
       }
     }
@@ -288,6 +292,7 @@ function update(dt, t) {
         G.energy += 20;
         G.boostUntil = G.now + BOOST_MS;
         G.effects.push({ type:'fieldpass', x:f.x + f.w / 2, y:f.y, t0:G.now });
+        addScore('field', f.x + f.w / 2, f.y);
         SFX.fieldpass();
       }
     }
@@ -298,6 +303,7 @@ function update(dt, t) {
         G.ions++;
         G.carried.push({ x: io.x, y: io.y });
         G.effects.push({ type:'pickup', x:io.x, y:io.y, t0:G.now });
+        addScore('ion', io.x, io.y);
         SFX.ion();
       }
     }
@@ -308,6 +314,7 @@ function update(dt, t) {
         if (tunnelOk(G.energy, b, thinned)) {
           b.passed = true;
           G.effects.push({ type:'tunnel', x:b.x, y:G.ey, t0:G.now });
+          addScore('tunnel', b.x + (thinned ? b.w0 * 0.25 : b.w0 * 0.5), G.ey);
           SFX.tunnel();
         } else {
           return lose('能量不足（E < 0.9V）且势垒未变薄，无法隧穿');
@@ -352,6 +359,7 @@ function update(dt, t) {
         pr.dead = true;
         G.shake = { t0: G.now, dur: 260, amp: 8 };
         G.effects.push(makeBurst('enemyburst', e.x, e.y));
+        addScore('enemy', e.x, e.y);
         SFX.ionize();
       }
     }
