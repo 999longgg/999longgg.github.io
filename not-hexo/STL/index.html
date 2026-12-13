@@ -1,0 +1,3068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C++ STL 容器与算法 · 课件</title>
+<style>
+:root{
+  --bg:#f5f7fb; --panel:#fff; --ink:#101828; --ink2:#475467; --ink3:#98a2b3;
+  --line:#e4e7ec; --line2:#f1f3f7;
+  --brand:#2563eb; --brand2:#1d4ed8; --soft:#eff4ff;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Courier New",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+  --r:14px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px -12px rgba(16,24,40,.18);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+  line-height:1.75;-webkit-font-smoothing:antialiased;font-size:15px;
+}
+::selection{background:#dbeafe}
+
+/* ---------- 顶部进度条 ---------- */
+.topbar{position:fixed;top:0;left:0;right:0;height:3px;background:transparent;z-index:100}
+.topbar .bar{height:100%;width:0;background:linear-gradient(90deg,#2563eb,#7c3aed);transition:width .1s linear}
+
+/* ---------- 侧边栏 ---------- */
+.sidebar{
+  position:fixed;top:0;bottom:0;left:0;width:252px;background:#fff;
+  border-right:1px solid var(--line);padding:24px 14px 18px;overflow-y:auto;z-index:60;
+}
+.sidebar::-webkit-scrollbar{width:6px}
+.sidebar::-webkit-scrollbar-thumb{background:#e4e7ec;border-radius:3px}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 20px;border-bottom:1px solid var(--line2);margin-bottom:14px}
+.brand .logo{
+  width:40px;height:40px;flex:0 0 40px;border-radius:11px;
+  background:linear-gradient(135deg,#3b82f6,#6d28d9);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:-.5px;
+  box-shadow:0 4px 12px -4px rgba(37,99,235,.6);
+}
+.brand strong{display:block;font-size:14px;line-height:1.3;letter-spacing:-.01em}
+.brand small{display:block;font-size:11.5px;color:var(--ink3);letter-spacing:.01em}
+nav{display:flex;flex-direction:column;gap:2px}
+nav a{
+  display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink2);
+  font-size:13.5px;padding:8px 10px;border-radius:9px;transition:.15s;line-height:1.4;
+}
+nav a i{
+  font-style:normal;font-family:var(--mono);font-size:11px;color:var(--ink3);
+  width:18px;flex:0 0 18px;transition:.15s;
+}
+nav a:hover{background:#f7f9fc;color:var(--ink)}
+nav a.active{background:var(--soft);color:var(--brand);font-weight:600}
+nav a.active i{color:var(--brand)}
+.side-foot{margin-top:22px;padding:12px 10px 0;border-top:1px solid var(--line2);font-size:11.5px;color:var(--ink3);line-height:1.6}
+.side-foot b{color:var(--ink2);font-weight:600}
+
+/* ---------- 主区 ---------- */
+.main{margin-left:252px;padding:0 40px 160px}
+.wrap{max-width:920px;margin:0 auto}
+
+.hero{padding:70px 0 44px}
+.hero .kicker{
+  display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--brand);
+  background:var(--soft);padding:5px 12px;border-radius:999px;margin-bottom:18px;
+}
+.hero h1{
+  font-size:46px;line-height:1.15;margin:0 0 16px;letter-spacing:-.035em;font-weight:800;
+  background:linear-gradient(120deg,#0f172a 30%,#3730a3 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p{font-size:16.5px;color:var(--ink2);margin:0;max-width:640px}
+.hero .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+.hero .tags span{
+  font-size:12px;color:var(--ink2);border:1px solid var(--line);background:#fff;
+  padding:5px 12px;border-radius:999px;font-weight:500;
+}
+
+/* ---------- 章节 ---------- */
+.sec{padding:54px 0 10px;border-top:1px solid var(--line);margin-top:34px}
+.sec:first-of-type{border-top:none;margin-top:0}
+.sec-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:8px}
+.sec-num{
+  font-family:var(--mono);font-size:12px;font-weight:700;color:var(--c,#2563eb);
+  background:color-mix(in srgb,var(--c,#2563eb) 10%,#fff);
+  border:1px solid color-mix(in srgb,var(--c,#2563eb) 22%,#fff);
+  padding:5px 9px;border-radius:8px;line-height:1.4;margin-top:6px;flex:0 0 auto;
+}
+.sec h2{font-size:28px;margin:0;letter-spacing:-.025em;font-weight:750;line-height:1.35}
+.sec h2 em{font-style:normal;color:var(--ink3);font-size:17px;font-weight:500;font-family:var(--mono);margin-left:8px;letter-spacing:0}
+.sec-sub{color:var(--ink2);font-size:14.5px;margin:2px 0 0;padding-left:58px}
+.sec h3{font-size:17.5px;margin:32px 0 10px;letter-spacing:-.01em;font-weight:700;display:flex;align-items:center;gap:9px}
+.sec h3::before{
+  content:"";width:4px;height:16px;border-radius:2px;background:var(--c,#2563eb);flex:0 0 4px;
+}
+h4{font-size:14.5px;margin:20px 0 8px;color:var(--ink);font-weight:650}
+p{margin:12px 0;color:var(--ink2)}
+p strong,li strong{color:var(--ink);font-weight:650}
+ul,ol{margin:12px 0;padding-left:22px}
+li{margin:7px 0;color:var(--ink2)}
+a{color:var(--brand)}
+hr{border:none;border-top:1px solid var(--line2);margin:26px 0}
+
+/* ---------- 卡片 ---------- */
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px 24px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+@media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+.mini{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.mini h4{margin:0 0 6px;font-size:14px}
+.mini p{margin:0;font-size:13.5px;line-height:1.65}
+.mini code{font-size:12.5px}
+
+.note{background:#fff;border:1px solid var(--line);border-left:3px solid var(--c,#2563eb);border-radius:0 10px 10px 0;padding:14px 18px;margin:16px 0;font-size:14px;color:var(--ink2)}
+.note b{color:var(--ink)}
+.warn{background:#fffbfa;border:1px solid #fee4e2;border-left:3px solid #f04438;border-radius:0 10px 10px 0;padding:14px 18px;margin:16px 0;font-size:14px;color:#7a271a}
+.warn b{color:#912018}
+.tip{background:#f6fef9;border:1px solid #d1fadf;border-left:3px solid #12b76a;border-radius:0 10px 10px 0;padding:14px 18px;margin:16px 0;font-size:14px;color:#054f31}
+.tip b{color:#05603a}
+
+/* ---------- 代码 ---------- */
+.code{position:relative;background:#fbfcfd;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+.code-h{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:8px 14px;border-bottom:1px solid var(--line);background:#f8fafc;
+  font-size:12px;color:var(--ink3);font-family:var(--mono);letter-spacing:.01em;
+}
+.code-h .dots{display:flex;gap:5px;margin-right:2px}
+.code-h .dots i{width:8px;height:8px;border-radius:50%;background:#e4e7ec}
+.code-h .dots i:nth-child(1){background:#fda29b}
+.code-h .dots i:nth-child(2){background:#fec84b}
+.code-h .dots i:nth-child(3){background:#75e0a7}
+.code-h .ttl{flex:1;display:flex;align-items:center;gap:8px}
+.copy{
+  border:1px solid var(--line);background:#fff;color:var(--ink3);cursor:pointer;
+  font-size:11px;padding:3px 9px;border-radius:6px;font-family:var(--sans);transition:.15s;
+}
+.copy:hover{color:var(--brand);border-color:#c7d2fe;background:#f8faff}
+pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;line-height:1.8;color:#1f2937;tab-size:4;white-space:pre}
+pre code{background:none;padding:0;font-size:inherit;font-family:inherit;color:inherit;border:none;white-space:pre}
+code{
+  font-family:var(--mono);font-size:.89em;background:#f1f5f9;color:#0f172a;
+  padding:1.5px 6px;border-radius:5px;white-space:nowrap;
+}
+pre::-webkit-scrollbar{height:8px}
+pre::-webkit-scrollbar-thumb{background:#e4e7ec;border-radius:4px}
+
+.tok-kw{color:#cf222e}
+.tok-ty{color:#0550ae}
+.tok-str{color:#0a3069}
+.tok-num{color:#0550ae}
+.tok-com{color:#8b949e;font-style:italic}
+.tok-fn{color:#8250df}
+.tok-pre{color:#b35900}
+
+/* ---------- 表格 ---------- */
+.tw{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:12px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:480px}
+th{
+  text-align:left;font-weight:600;font-size:12px;color:var(--ink2);
+  letter-spacing:.03em;padding:11px 14px;border-bottom:1px solid var(--line);
+  background:#fafbfc;white-space:nowrap;
+}
+td{padding:10px 14px;border-bottom:1px solid var(--line2);vertical-align:top;color:var(--ink2)}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#fcfdff}
+table.fixed-3{table-layout:fixed}
+table.fixed-3 th:nth-child(1),table.fixed-3 td:nth-child(1){width:32%}
+table.fixed-3 th:nth-child(2),table.fixed-3 td:nth-child(2){width:24%}
+table.fixed-3 th:nth-child(3),table.fixed-3 td:nth-child(3){width:44%}
+
+td b{color:var(--ink);font-weight:600}
+td code{white-space:nowrap}
+.o{
+  font-family:var(--mono);font-size:11.5px;color:#065f46;background:#ecfdf5;
+  padding:1px 6px;border-radius:4px;border:1px solid #d1fae5;white-space:nowrap;
+}
+.o.bad{color:#b42318;background:#fef3f2;border-color:#fee4e2}
+.tag{
+  display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;
+  background:var(--soft);color:var(--brand);line-height:1.7;vertical-align:1px;
+}
+
+/* ---------- 动画演示区 ---------- */
+.demo{
+  background:linear-gradient(180deg,#fdfefe,#f7f9fc);
+  border:1px solid var(--line);border-radius:16px;padding:18px 20px 20px;margin:20px 0;
+  box-shadow:0 1px 2px rgba(16,24,40,.03);
+}
+.demo-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.demo-title{font-size:13px;font-weight:700;color:var(--ink);letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.demo-title::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,#2563eb);box-shadow:0 0 0 3px color-mix(in srgb,var(--c,#2563eb) 14%,#fff)}
+.demo-hint{font-size:12px;color:var(--ink3)}
+.demo-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.btn{
+  border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;
+  padding:8px 14px;border-radius:9px;font-size:13px;font-weight:500;
+  font-family:var(--sans);transition:.15s;display:inline-flex;align-items:center;gap:6px;
+}
+.btn:hover{border-color:#c7d2fe;background:#f8faff;color:var(--brand)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--c,#2563eb);border-color:var(--c,#2563eb);color:#fff;box-shadow:0 2px 8px -3px color-mix(in srgb,var(--c,#2563eb) 70%,#fff)}
+.btn.primary:hover{filter:brightness(1.07);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.ghost{background:#fff;color:var(--ink2)}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.stat{
+  background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;
+  font-size:11.5px;color:var(--ink3);min-width:74px;
+}
+.stat b{display:block;font-family:var(--mono);font-size:15px;color:var(--ink);font-weight:600;line-height:1.4}
+.log{
+  font-family:var(--mono);font-size:11.5px;color:var(--ink3);background:#fff;
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;height:118px;
+  overflow-y:auto;line-height:1.85;
+}
+.log div{white-space:nowrap}
+.log .hi{color:var(--brand)}
+.log .dl{color:#98a2b3}
+
+/* 栈 */
+.stack-area{display:flex;gap:26px;align-items:flex-end;justify-content:center;padding:6px 0 0}
+.stack-stage{
+  position:relative;width:240px;height:340px;flex:0 0 240px;
+  border:2px solid #cbd5e1;border-top:none;border-radius:0 0 16px 16px;
+  background:linear-gradient(180deg,#fff,#fbfdff);
+}
+.stack-stage::before{
+  content:"栈顶开口";position:absolute;top:-22px;left:0;right:0;text-align:center;
+  font-size:10.5px;color:#cbd5e1;letter-spacing:.14em;
+}
+.s-item{
+  position:absolute;left:50%;width:172px;height:38px;margin-left:-86px;
+  border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:15px;font-weight:600;color:#fff;
+  background:linear-gradient(180deg,#3b82f6,#2563eb);
+  box-shadow:0 3px 10px -3px rgba(37,99,235,.55),inset 0 1px 0 rgba(255,255,255,.25);
+  transition:bottom .4s cubic-bezier(.34,1.16,.64,1),transform .4s cubic-bezier(.34,1.16,.64,1),opacity .32s;
+  will-change:bottom,transform;
+}
+.s-item.peak{background:linear-gradient(180deg,#f59e0b,#ea8a04);box-shadow:0 3px 12px -3px rgba(234,138,4,.6),inset 0 1px 0 rgba(255,255,255,.3)}
+.s-item.drop{transform:translateY(-150px) scale(.86);opacity:0}
+.s-item.out{transform:translateY(-170px) scale(.84);opacity:0}
+.s-item.flash{animation:flash .45s ease}
+@keyframes flash{0%,100%{filter:none}40%{filter:brightness(1.35) saturate(1.2)}}
+.top-ptr{
+  position:absolute;left:-88px;width:88px;padding-right:30px;text-align:right;
+  font-family:var(--mono);font-size:11px;color:#ea8a04;font-weight:600;white-space:nowrap;
+  transition:bottom .4s cubic-bezier(.34,1.16,.64,1);opacity:0;
+}
+.top-ptr.on{opacity:1}
+.top-ptr::before{content:"";position:absolute;right:14px;top:50%;width:14px;height:1.5px;background:#f59e0b;border-radius:1px}
+.top-ptr::after{content:"";position:absolute;right:6px;top:50%;margin-top:-5px;width:0;height:0;border:5px solid transparent;border-left-color:#f59e0b}
+.stack-side{display:flex;flex-direction:column;gap:8px;width:186px;flex:0 0 186px}
+.stack-side .demo-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+.stack-side .btn{justify-content:center;padding:8px 6px}
+
+/* 队列 */
+.q-stage{
+  position:relative;height:114px;background:#fff;border:2px solid #cbd5e1;
+  border-left:none;border-right:none;overflow:hidden;
+}
+.q-stage::before,.q-stage::after{
+  content:"";position:absolute;top:0;bottom:0;width:34px;z-index:3;pointer-events:none;
+}
+.q-stage::before{left:0;background:linear-gradient(90deg,#fff,rgba(255,255,255,0))}
+.q-stage::after{right:0;background:linear-gradient(270deg,#fff,rgba(255,255,255,0))}
+.q-item{
+  position:absolute;top:30px;width:54px;height:44px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:15px;font-weight:600;color:#fff;
+  background:linear-gradient(180deg,#10b981,#059669);
+  box-shadow:0 3px 10px -3px rgba(5,150,105,.55),inset 0 1px 0 rgba(255,255,255,.25);
+  transition:left .42s cubic-bezier(.34,1.16,.64,1),transform .42s,opacity .32s;
+  will-change:left,transform;
+}
+.q-item.in{transform:translateY(-78px) scale(.85);opacity:0}
+.q-item.out{transform:translateY(-78px) scale(.85);opacity:0}
+.q-item.end{background:linear-gradient(180deg,#34d399,#10b981);box-shadow:0 3px 10px -3px rgba(16,185,129,.6)}
+.q-ptr{
+  position:absolute;top:3px;font-size:10.5px;font-family:var(--mono);font-weight:600;color:#059669;
+  transition:left .42s cubic-bezier(.34,1.16,.64,1),opacity .2s;white-space:nowrap;
+}
+.q-ptr::before{content:"";position:absolute;top:-11px;left:50%;margin-left:-4px;border:4px solid transparent;border-bottom-color:currentColor}
+.q-ptr.b{color:#0e9384}
+.q-ptr.dim{opacity:0}
+
+/* 堆 */
+.heap-stage{position:relative;height:266px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.heap-node{
+  position:absolute;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:14px;font-weight:700;color:#fff;
+  background:linear-gradient(180deg,#fb923c,#ea580c);
+  box-shadow:0 3px 10px -3px rgba(234,88,12,.55);
+  transition:left .45s cubic-bezier(.34,1.16,.64,1),top .45s cubic-bezier(.34,1.16,.64,1),transform .3s,opacity .3s;
+  margin:-23px 0 0 -23px;will-change:left,top;
+  z-index:2;
+}
+.heap-node.top1{background:linear-gradient(180deg,#fbbf24,#f59e0b);box-shadow:0 4px 14px -3px rgba(245,158,11,.65)}
+.heap-node.sel{transform:scale(1.14);outline:3px solid #fdba74;outline-offset:2px;z-index:5}
+.heap-node.new{transform:scale(.3);opacity:0}
+.heap-link{position:absolute;height:2px;background:#e5e9f0;transform-origin:0 50%;z-index:1;transition:left .45s,top .45s,width .45s}
+.arr-view{
+  font-family:var(--mono);font-size:12.5px;color:var(--ink2);background:#fff;
+  border:1px solid var(--line);border-radius:9px;padding:8px 12px;margin-top:10px;overflow-x:auto;white-space:nowrap;
+}
+.arr-view b{color:#ea580c}
+
+/* vector 容量条 */
+.v-slots{display:flex;gap:6px;flex-wrap:wrap;padding:14px 12px;min-height:70px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px}
+.v-slot{
+  width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:13.5px;font-weight:600;
+  border:1.5px dashed #dfe3ea;color:#cbd5e1;transition:.28s;flex:0 0 44px;
+}
+.v-slot.on{background:linear-gradient(180deg,#a78bfa,#7c3aed);color:#fff;border:1.5px solid #7c3aed;box-shadow:0 3px 9px -3px rgba(124,58,237,.5)}
+.v-slot.new{animation:popIn .38s cubic-bezier(.34,1.4,.64,1) both}
+@keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.v-slot.go{animation:flyOut .34s ease forwards}
+@keyframes flyOut{to{transform:translateY(-16px) scale(.85);opacity:.2}}
+.meter{height:6px;background:#eef1f6;border-radius:3px;overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#6d28d9);border-radius:3px;transition:width .35s}
+
+/* 二分 / 数组格子 */
+.cells{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;justify-content:center}
+.cell{
+  width:52px;height:58px;border-radius:9px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-family:var(--mono);font-size:15px;font-weight:600;
+  background:#fff;border:1.5px solid var(--line);color:var(--ink2);transition:.25s;position:relative;
+}
+.cell .ix{position:absolute;bottom:-20px;font-size:10.5px;color:#8a94a6;font-weight:500}
+.cell.dim{opacity:.34}
+.cell.range{background:#fef4e6;border-color:#fbbf24;color:#92400e}
+.cell.mid{background:#fef3c7;border-color:#f59e0b;color:#7c2d12;transform:translateY(-4px);box-shadow:0 4px 10px -4px rgba(245,158,11,.6)}
+.cell.hit{background:#dcfce7;border-color:#12b76a;color:#05603a}
+.cell.lb{background:#dbeafe;border-color:#2563eb;color:#1e40af}
+.cell.ub{background:#ffedd5;border-color:#ea580c;color:#9a3412}
+.cell.write{background:#ede9fe;border-color:#7c3aed;color:#5b21b6}
+.cell.drop{opacity:.28;text-decoration:line-through}
+.cell.same{box-shadow:inset 0 0 0 2px #a5b4fc}
+.cell-row-wrap{padding-bottom:22px}
+
+/* 柱状图 */
+.bars{position:relative;height:190px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 14px;overflow:hidden}
+.bar{
+  position:absolute;bottom:0;width:36px;border-radius:6px 6px 0 0;
+  background:linear-gradient(180deg,#93c5fd,#3b82f6);
+  transition:left .35s cubic-bezier(.34,1.16,.64,1),height .35s,background .25s;
+  display:flex;align-items:flex-start;justify-content:center;
+  font-family:var(--mono);font-size:11px;color:#1e3a8a;padding-top:2px;
+}
+.bar.sel{background:linear-gradient(180deg,#fca5a5,#ef4444);color:#7f1d1d}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink3);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+/* 洛谷题目列表 */
+.prob-list{display:flex;flex-direction:column;gap:8px;margin:12px 0 6px}
+.prob{
+  display:flex;align-items:center;gap:12px;padding:11px 14px;
+  background:#fff;border:1px solid var(--line);border-radius:10px;
+  text-decoration:none;transition:.16s;
+}
+.prob:hover{border-color:#b9dcf0;background:#fafdff;transform:translateX(3px);box-shadow:0 6px 18px -12px rgba(14,144,210,.75)}
+.prob .pid{
+  flex:0 0 auto;font-family:var(--mono);font-size:11.5px;font-weight:700;
+  color:#0e90d2;background:#eaf6fd;border:1px solid #d3ecfa;
+  padding:3px 8px;border-radius:6px;letter-spacing:.01em;
+}
+.prob .pbody{flex:1;min-width:0}
+.prob .pbody b{display:block;font-size:13.8px;color:var(--ink);font-weight:600;line-height:1.45}
+.prob .pbody span{display:block;font-size:12px;color:var(--ink3);margin-top:2px;line-height:1.55}
+.prob .pbody code{font-size:11.2px;background:#f2f6fa;color:#334155;padding:1px 4px;border-radius:4px}
+.plv{flex:0 0 auto;font-style:normal;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.lv-1{background:#ecfdf3;color:#067647;border:1px solid #d1fadf}
+.lv-2{background:#eff8ff;color:#175cd3;border:1px solid #d1e9ff}
+.lv-3{background:#fffaeb;color:#b54708;border:1px solid #fedf89}
+.parr{font-style:normal;color:#d0d7e2;font-size:13px;flex:0 0 auto;transition:.16s}
+.prob:hover .parr{color:#0e90d2}
+@media(max-width:600px){
+  .prob{flex-wrap:wrap;gap:8px}
+  .prob .pbody{flex:1 1 100%;order:3}
+  .parr{display:none}
+}
+#cheat .tw table{font-size:12.8px}
+#cheat .tw th,#cheat .tw td{padding:9px 11px}
+
+.kbd{
+  font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);border-bottom-width:2px;
+  background:#fff;border-radius:5px;padding:1px 6px;color:var(--ink2);
+}
+
+/* 目录卡片 */
+.toc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+@media(max-width:820px){.toc-grid{grid-template-columns:1fr 1fr}}
+.toc-card{
+  display:block;text-decoration:none;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:14px 16px;transition:.18s;position:relative;overflow:hidden;
+}
+.toc-card::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,#2563eb);opacity:.85}
+.toc-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px -14px rgba(16,24,40,.4);border-color:#d5dbe6}
+.toc-card b{display:block;font-size:14px;color:var(--ink);margin-bottom:2px}
+.toc-card span{font-size:11.5px;color:var(--ink3);font-family:var(--mono)}
+
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  .main{margin-left:0;padding:0 18px 90px}
+  .hero h1{font-size:32px}
+  .stack-side{width:140px;flex:0 0 140px}
+  .top-ptr{display:none}
+}
+
+/* ---------- 打印 ---------- */
+@media print{
+  body{background:#fff;font-size:11pt}
+  .sidebar,.topbar,.copy,.demo-bar,.legend{display:none!important}
+  .main{margin:0;padding:0}
+  .wrap{max-width:none}
+  .hero{padding:0 0 18pt}
+  .hero h1{font-size:26pt}
+  .sec{page-break-inside:auto;padding-top:14pt;margin-top:10pt}
+  .sec-head{page-break-after:avoid}
+  h3{page-break-after:avoid}
+  .demo,.code,.tw,.card,.mini{page-break-inside:avoid}
+  .code{border:1px solid #ddd;box-shadow:none}
+  pre{font-size:9pt;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  .demo{background:#fff;border:1px solid #ddd}
+  a{color:#000;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="bar" id="progressBar"></div></div>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">STL</div>
+    <div><strong>C++ 标准模板库</strong><small>容器 · 算法 · 迭代器</small></div>
+  </div>
+  <nav id="nav">
+    <a href="#overview"><i>00</i>课程总览</a>
+    <a href="#stack"><i>01</i>栈 stack</a>
+    <a href="#queue"><i>02</i>队列 queue</a>
+    <a href="#deque"><i>03</i>双向队列 deque</a>
+    <a href="#vector"><i>04</i>动态数组 vector</a>
+    <a href="#heap"><i>05</i>优先队列</a>
+    <a href="#set"><i>06</i>集合 set</a>
+    <a href="#map"><i>07</i>映射 map</a>
+    <a href="#sort"><i>08</i>排序与去重</a>
+    <a href="#binary"><i>09</i>二分查找</a>
+    <a href="#cheat"><i>10</i>速查与坑</a>
+    <a href="#practice"><i>11</i>洛谷练习</a>
+  </nav>
+  <div class="side-foot">
+    <b>课堂演示</b><br>所有动画均可点击操作<br>C++11 / C++17 语法
+  </div>
+</aside>
+
+<main class="main"><div class="wrap">
+
+<header class="hero">
+  <div class="kicker">信息学竞赛 · 数据结构基础</div>
+  <h1>C++ STL 容器与算法</h1>
+  <p>把「自己手写」变成「调用标准库」。这节课从栈和队列讲起，一路覆盖竞赛中最常用的 10 个容器与 5 组算法，配可交互动画，边点边理解。</p>
+  <div class="tags">
+    <span>stack / queue</span><span>deque</span><span>vector</span><span>priority_queue</span>
+    <span>set / map</span><span>sort / unique</span><span>lower_bound</span>
+  </div>
+</header>
+
+<!-- ========== 00 总览 ========== -->
+<section class="sec" id="overview" style="--c:#2563eb">
+  <div class="sec-head"><div class="sec-num">00</div><h2>课程总览<em>overview</em></h2></div>
+  <p class="sec-sub">先建立一张地图，再逐个击破。</p>
+
+  <h3>STL 是什么</h3>
+  <p>STL（Standard Template Library，标准模板库）是 C++ 标准库的核心部分。它把最常用的数据结构与算法做成了<strong>模板</strong>，你只要填上类型就能直接用：</p>
+
+  <div class="code" data-title="为什么要用 STL">
+<script type="text/cpp">
+// 手写：一个能自动扩容的数组，要自己 new/delete、判断容量、拷贝搬家
+// STL ：一行搞定
+vector<int> v;
+v.push_back(1);
+
+// 手写：平衡树、哈希表、堆、排序……动辄上百行，还容易写错
+// STL ：set / unordered_map / priority_queue / sort
+// 竞赛里，时间应该花在算法设计上，而不是重写容器。
+</script>
+  </div>
+
+  <h3>六大组件</h3>
+  <div class="grid3">
+    <div class="mini"><h4>容器 Container</h4><p>存数据：vector、set、map……</p></div>
+    <div class="mini"><h4>算法 Algorithm</h4><p>处理数据：sort、unique、lower_bound……</p></div>
+    <div class="mini"><h4>迭代器 Iterator</h4><p>容器与算法之间的桥，行为像指针。</p></div>
+    <div class="mini"><h4>仿函数 Function</h4><p>greater&lt;int&gt;、less&lt;int&gt;、自定义 cmp。</p></div>
+    <div class="mini"><h4>适配器 Adapter</h4><p>stack / queue / priority_queue。</p></div>
+    <div class="mini"><h4>分配器 Allocator</h4><p>管内存，竞赛中基本不用碰。</p></div>
+  </div>
+
+  <h3>本课容器全景</h3>
+  <div class="toc-grid">
+    <a class="toc-card" href="#stack" style="--c:#2563eb"><b>stack 栈</b><span>LIFO · O(1)</span></a>
+    <a class="toc-card" href="#queue" style="--c:#059669"><b>queue 队列</b><span>FIFO · O(1)</span></a>
+    <a class="toc-card" href="#deque" style="--c:#0891b2"><b>deque 双向队列</b><span>两端 O(1)</span></a>
+    <a class="toc-card" href="#vector" style="--c:#7c3aed"><b>vector 动态数组</b><span>随机访问 O(1)</span></a>
+    <a class="toc-card" href="#heap" style="--c:#ea580c"><b>priority_queue</b><span>堆 · O(log n)</span></a>
+    <a class="toc-card" href="#set" style="--c:#db2777"><b>set 集合</b><span>有序去重 O(log n)</span></a>
+    <a class="toc-card" href="#map" style="--c:#4f46e5"><b>map 映射</b><span>有序键值 O(log n)</span></a>
+    <a class="toc-card" href="#sort" style="--c:#d97706"><b>sort / unique</b><span>O(n log n) / O(n)</span></a>
+    <a class="toc-card" href="#binary" style="--c:#dc2626"><b>lower/upper_bound</b><span>二分 O(log n)</span></a>
+  </div>
+
+  <h3>先把迭代器搞清楚</h3>
+  <p>几乎所有 STL 算法都用「一对迭代器」表示一个区间：<code>[begin, end)</code>。<strong>左闭右开</strong>——<code>begin</code> 指向第一个元素，<code>end</code> 指向最后一个元素的<em>下一个位置</em>，是一个「越界」的位置，不能解引用。</p>
+
+<pre style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;font-size:13px;line-height:2">
+  v:  | 3 | 8 | 1 | 5 | 9 |        ← 有 5 个元素
+       ↑                   ↑
+    begin()             end()      ← end() 指向 9 的后面，不可读
+
+  size()      = 5
+  end() - begin() = 5
+  v[0] 是第一个元素，v[size()-1] 是最后一个
+</pre>
+
+  <div class="note"><b>为什么要左闭右开？</b>因为这样「空区间」就是 <code>begin == end</code>，循环写法统一（<code>for (it = begin; it != end; ++it)</code>），长度直接相减 <code>end - begin</code>，不用 ±1，少一类边界错误。</div>
+
+  <div class="tip"><b>学习建议</b>：这节课的重点不是背函数名，而是记三件事——① 这个容器<strong>有序还是无序</strong>；② 每个操作的<strong>复杂度</strong>；③ 会不会让<strong>迭代器失效</strong>。后面所有坑都从这三点长出来。</div>
+</section>
+<!-- ========== 01 栈 ========== -->
+<section class="sec" id="stack" style="--c:#2563eb">
+  <div class="sec-head"><div class="sec-num">01</div><h2>栈 stack<em>LIFO</em></h2></div>
+  <p class="sec-sub">后进先出 —— 只在一端操作，最后放进去的最先拿出来。</p>
+
+  <h3>它长什么样</h3>
+  <p>想象一个<strong>只有上方开口的窄箱子</strong>，或者一摞盘子、一叠书、一个弹夹。你只能从顶部放入，也只能从顶部取出。想拿最底下那个？得先把上面的全搬走。</p>
+  <ul>
+    <li><strong>push</strong>：压入，放到栈顶</li>
+    <li><strong>pop</strong>：弹出，删掉栈顶那个</li>
+    <li><strong>top</strong>：看一眼栈顶是谁（<strong>不删除</strong>）</li>
+  </ul>
+  <p>因为所有操作都发生在同一端，所以 push / pop / top 全都是 <span class="o">O(1)</span>。这是栈最大的优势：不挑数据，永远常数时间。</p>
+
+  <div class="demo" id="demo-stack" style="--c:#2563eb">
+    <div class="demo-head">
+      <div class="demo-title">交互演示 · 压栈与弹栈</div>
+      <div class="demo-hint">注意栈顶指针（橙色）随元素移动</div>
+    </div>
+    <div class="stack-area">
+      <div style="position:relative">
+        <div class="stack-stage" id="stackStage"></div>
+        <div class="top-ptr" id="stackPtr">top</div>
+      </div>
+      <div class="stack-side">
+        <div class="stat-row">
+          <div class="stat">size()<b id="stSize">0</b></div>
+          <div class="stat">top()<b id="stTop">空</b></div>
+        </div>
+        <div class="demo-bar" style="margin-top:2px">
+          <button class="btn primary" data-sact="push">push</button>
+          <button class="btn" data-sact="pop">pop</button>
+          <button class="btn" data-sact="top">top</button>
+          <button class="btn ghost" data-sact="clear">清空</button>
+        </div>
+        <div class="log" id="stLog"><div class="dl">等待操作…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <p>观察三件事：① 新元素永远出现在<strong>最上面</strong>；② 被 pop 的永远是<strong>最近压入</strong>的那个；③ pop 掉一个之后，它下面的元素会自动「补位」成为新的栈顶。</p>
+
+  <h3>常用操作</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th style="width:190px">操作</th><th>说明</th><th style="width:96px">复杂度</th></tr></thead>
+      <tbody>
+        <tr><td><code>stack&lt;int&gt; st;</code></td><td>声明一个存 int 的栈，初始为空</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>st.push(x)</code></td><td>把 x 压入栈顶</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>st.pop()</code></td><td>弹出栈顶，<b>没有返回值</b>，不判空会 RE</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>st.top()</code></td><td>返回栈顶的<b>引用</b>，不删除，空栈调用 UB</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>st.size()</code></td><td>元素个数，无符号类型</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>st.empty()</code></td><td>空返回 true，判断用这个而不是 <code>size()==0</code></td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>st.emplace(x)</code></td><td>C++11 原地构造，参数直接传构造函数实参</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>a.swap(b)</code></td><td>交换两个栈的内容</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>st = stack&lt;int&gt;()</code></td><td>清空栈（没有 clear 成员）</td><td><span class="o">O(n)</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="code" data-title="stack 基本用法">
+<script type="text/cpp">
+#include <stack>
+#include <iostream>
+using namespace std;
+
+int main() {
+    stack<int> st;
+
+    st.push(10);            // 栈：[10]
+    st.push(20);            // 栈：[10, 20]   20 在顶
+    st.push(30);            // 栈：[10, 20, 30]
+
+    cout << st.top();       // 30（只看，不删）
+    cout << st.size();      // 3
+
+    st.pop();               // 栈：[10, 20]
+    cout << st.top();       // 20
+    st.pop();               // 栈：[10]
+
+    cout << st.empty();     // 0（false），还有 1 个
+    st.pop();               // 栈：[]
+    cout << st.empty();     // 1（true）
+
+    // 没有 clear()：赋值一个空栈即可
+    stack<int> tmp;
+    st.swap(tmp);           // st 清空，tmp 拿走内容（tmp 出作用域自动析构）
+    return 0;
+}
+</script>
+  </div>
+
+  <h3>栈没有迭代器，怎么遍历？</h3>
+  <p>栈是「适配器」，故意不给你随机访问的能力——它只允许你看顶部。想遍历只能一边 top 一边 pop，但这样栈就被破坏了。标准做法是<strong>先拷贝一份</strong>：</p>
+
+  <div class="code" data-title="遍历栈（拷一份再拆）">
+<script type="text/cpp">
+stack<int> st;
+st.push(1); st.push(2); st.push(3);
+
+// 从栈顶到栈底输出：3 2 1
+stack<int> tmp = st;            // 拷贝一份，原栈不动
+while (!tmp.empty()) {
+    cout << tmp.top() << ' ';
+    tmp.pop();
+}
+// 输出：3 2 1
+
+// 如果确实想从头到尾遍历，说明你选错容器了 → 换 vector
+</script>
+  </div>
+
+  <div class="note"><b>为什么栈没法遍历？</b>因为它不是「容器」，而是<b>容器适配器</b>——底层借用了 <code>deque</code>（默认）或 <code>vector</code>、<code>list</code>，但在外面焊了一圈铁皮，只留三个口子：push、pop、top。设计上就是<strong>刻意限制</strong>，防止你乱来。</div>
+
+  <h3>底层实现与自定义</h3>
+  <p>语法上可以指定底层容器，第二个模板参数就是它：</p>
+  <div class="code" data-title="底层容器">
+<script type="text/cpp">
+stack<int> a;                       // 默认底层 deque<int>
+stack<int, vector<int>> b;          // 底层用 vector
+stack<int, list<int>> c;            // 底层用 list
+// 只要底层支持 back() / push_back() / pop_back() 就能当栈
+// 竞赛中：直接写 stack<int> 就够了，默认版本最快
+</script>
+  </div>
+
+  <h3>三个经典应用</h3>
+
+  <h4>① 括号匹配</h4>
+  <p>遇到左括号就压栈，遇到右括号就检查栈顶是不是它对应的左括号。最后栈必须为空。</p>
+  <div class="code" data-title="括号匹配">
+<script type="text/cpp">
+bool check(const string& s) {
+    stack<char> st;
+    for (char c : s) {
+        if (c == '(' || c == '[' || c == '{') {
+            st.push(c);                          // 左括号入栈
+        } else if (c == ')' || c == ']' || c == '}') {
+            if (st.empty()) return false;        // 右括号多出来了
+            char t = st.top();
+            if ((c == ')' && t != '(') ||
+                (c == ']' && t != '[') ||
+                (c == '}' && t != '{')) return false;   // 类型不匹配
+            st.pop();                            // 配对成功，弹出
+        }
+    }
+    return st.empty();                           // 左括号是否全部配对
+}
+// "{[()]}" → true      "([)]" → false      "(((" → false
+</script>
+  </div>
+
+  <h4>② 进制转换 / 逆序输出</h4>
+  <p>短除法得到的余数是<strong>从低位到高位</strong>的，正好压栈，再弹出来就是高位到低位。</p>
+  <div class="code" data-title="十进制转任意进制">
+<script type="text/cpp">
+string toBase(int n, int base) {
+    if (n == 0) return "0";
+    static const char* D = "0123456789ABCDEF";
+    stack<char> st;
+    while (n > 0) {
+        st.push(D[n % base]);       // 余数入栈（低位先进）
+        n /= base;
+    }
+    string res;
+    while (!st.empty()) {           // 弹出即为高位到低位
+        res += st.top();
+        st.pop();
+    }
+    return res;
+}
+// toBase(13, 2)  → "1101"
+// toBase(255, 16) → "FF"
+</script>
+  </div>
+
+  <h4>③ 单调栈：找「下一个更大元素」</h4>
+  <p>这是栈在竞赛中最有价值的用法。维护一个<strong>从栈底到栈顶单调递减</strong>的下标栈；新元素来了，把所有比它小的栈顶都弹掉——被弹掉的那些，答案就是当前元素。</p>
+  <div class="code" data-title="单调栈模板">
+<script type="text/cpp">
+// 对每个位置 i，求它右边第一个比 a[i] 大的数的值，没有则为 -1
+vector<int> nextGreater(const vector<int>& a) {
+    int n = a.size();
+    vector<int> res(n, -1);
+    stack<int> st;                  // 存下标，栈内 a[st.top()] 单调递减
+    for (int i = 0; i < n; ++i) {
+        while (!st.empty() && a[st.top()] < a[i]) {
+            res[st.top()] = a[i];   // a[i] 就是它右边的第一个更大值
+            st.pop();
+        }
+        st.push(i);
+    }
+    return res;
+}
+// a = [2, 1, 4, 3]  →  res = [4, 4, -1, -1]
+//
+// 每个下标最多进栈一次、出栈一次 → 总复杂度 O(n)
+// 变形：把 < 换成 <= 可求「严格大于」；把方向反过来从右往左扫可求「左边第一个更大」
+</script>
+  </div>
+
+  <div class="note"><b>为什么单调栈是 O(n)？</b>虽然写了双层 while，但每个下标<strong>只入栈一次、最多出栈一次</strong>，总操作次数 ≤ 2n。分析这种「每个元素只进出一次」的嵌套循环，要看总摊还次数，不能看循环层数。</div>
+
+  <h3>踩坑清单</h3>
+  <div class="warn">
+    <p style="margin:0 0 8px"><b>① pop() 没有返回值。</b>很多人写 <code>int x = st.pop();</code> 直接编译错误。正确写法是先 top 再 pop：</p>
+    <p style="margin:0 0 12px"><code>int x = st.top(); st.pop();</code></p>
+    <p style="margin:0 0 8px"><b>② 空栈 top / pop 是未定义行为。</b>不崩溃不代表对，可能读到垃圾值。养成习惯：</p>
+    <p style="margin:0 0 12px"><code>if (!st.empty()) { ... st.top() ... }</code></p>
+    <p style="margin:0 0 8px"><b>③ size() 是无符号数。</b><code>st.size() - 1</code> 在空栈时会变成巨大的正数（因为 0-1 回绕成 2³²-1），导致死循环或越界。判断空用 <code>empty()</code>，别用减法。</p>
+    <p style="margin:0 0 8px"><b>④ 不能随机访问。</b>没有 <code>st[0]</code>、没有 <code>begin()</code>。需要这些就换 <code>vector</code>。</p>
+    <p style="margin:0"><b>⑤ 递归爆栈 vs 手写栈。</b>深搜层数上万时，系统栈（8MB 左右）会爆，改成用 <code>stack</code> 手工模拟递归。</p>
+  </div>
+</section>
+
+<!-- ========== 02 队列 ========== -->
+<section class="sec" id="queue" style="--c:#059669">
+  <div class="sec-head"><div class="sec-num">02</div><h2>队列 queue<em>FIFO</em></h2></div>
+  <p class="sec-sub">先进先出 —— 从队尾进入，从队头离开，像排队买饭。</p>
+
+  <h3>它长什么样</h3>
+  <p>一条<strong>两头通的管道</strong>：一端只进（<strong>队尾 back</strong>），另一端只出（<strong>队头 front</strong>）。谁先来谁先走，绝对公平，不能插队。</p>
+  <ul>
+    <li><strong>push</strong>：入队，加到队尾</li>
+    <li><strong>pop</strong>：出队，删掉队头那个</li>
+    <li><strong>front</strong>：看一眼队头（不删）</li>
+    <li><strong>back</strong>：看一眼队尾（不删）</li>
+  </ul>
+  <p>四个核心操作都是 <span class="o">O(1)</span>。这是广度优先搜索（BFS）的标准容器：BFS 要求「按层」处理，先发现的先扩展，正是 FIFO 的语义。</p>
+
+  <div class="demo" id="demo-queue" style="--c:#059669">
+    <div class="demo-head">
+      <div class="demo-title">交互演示 · 入队与出队</div>
+      <div class="demo-hint">front 在左，back 在右，元素整体左移</div>
+    </div>
+    <div style="position:relative;padding-top:0">
+      <div class="q-stage" id="qStage"></div>
+      <div id="qPtrs" style="position:relative;height:34px"></div>
+    </div>
+    <div class="demo-bar">
+      <button class="btn primary" data-qact="push">push</button>
+      <button class="btn" data-qact="pop">pop</button>
+      <button class="btn" data-qact="front">front</button>
+      <button class="btn" data-qact="back">back</button>
+      <button class="btn ghost" data-qact="clear">清空</button>
+      <div class="stat-row" style="margin-left:auto">
+        <div class="stat">size()<b id="qSize">0</b></div>
+        <div class="stat">front()<b id="qFront">空</b></div>
+        <div class="stat">back()<b id="qBack">空</b></div>
+      </div>
+    </div>
+    <div class="log" id="qLog" style="height:74px;margin-top:12px"><div class="dl">等待操作…</div></div>
+  </div>
+
+  <p>重点看：① 元素永远是<strong>从右边加、从左边减</strong>；② 出队后剩下的元素会<strong>整体左移</strong>（物理上不一定移动，但逻辑上是这样）；③ <code>front()</code> 和 <code>back()</code> 是两个不同的东西，别搞混。</p>
+
+  <h3>常用操作</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th style="width:190px">操作</th><th>说明</th><th style="width:96px">复杂度</th></tr></thead>
+      <tbody>
+        <tr><td><code>queue&lt;int&gt; q;</code></td><td>声明空队列</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>q.push(x)</code></td><td>x 入队，放到队尾</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>q.pop()</code></td><td>队头出队，<b>无返回值</b></td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>q.front()</code></td><td>返回队头引用，不删除</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>q.back()</code></td><td>返回队尾引用，不删除</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>q.size()</code></td><td>元素个数</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>q.empty()</code></td><td>是否为空</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>q.emplace(args...)</code></td><td>原地构造并放到队尾</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>a.swap(b)</code></td><td>交换两个队列</td><td><span class="o">O(1)</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="code" data-title="queue 基本用法">
+<script type="text/cpp">
+#include <queue>
+#include <iostream>
+using namespace std;
+
+int main() {
+    queue<int> q;
+
+    q.push(1);              // 队：[1]
+    q.push(2);              // 队：[1, 2]
+    q.push(3);              // 队：[1, 2, 3]
+                            //     ↑front   ↑back
+
+    cout << q.front();      // 1（最早进来的）
+    cout << q.back();       // 3（最新进来的）
+    cout << q.size();       // 3
+
+    q.pop();                // 队：[2, 3]，删掉队头 1
+    cout << q.front();      // 2
+
+    while (!q.empty()) {    // 标准清空/遍历方式
+        cout << q.front() << ' ';
+        q.pop();
+    }
+    // 输出：2 3
+    return 0;
+}
+</script>
+  </div>
+
+  <h3>核心应用：BFS 广度优先搜索</h3>
+  <p>BFS 的骨架就是「队列 + 标记数组」。因为队列保证<strong>先入队的先扩展</strong>，所以算法天然按「距离起点的层数」由近到远推进，第一次访问到某点时的距离就是最短距离。</p>
+
+  <div class="code" data-title="BFS 求单源最短路（无权图）">
+<script type="text/cpp">
+#include <queue>
+#include <vector>
+using namespace std;
+
+vector<int> bfs(int s, const vector<vector<int>>& g) {
+    int n = g.size();
+    vector<int> dist(n, -1);        // -1 表示未访问
+    queue<int> q;
+
+    dist[s] = 0;
+    q.push(s);                      // 起点入队
+
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();                    // 取出队头
+
+        for (int v : g[u]) {        // 扩展所有邻居
+            if (dist[v] == -1) {    // 没访问过
+                dist[v] = dist[u] + 1;
+                q.push(v);          // 新点入队，排在所有同层后面
+            }
+        }
+    }
+    return dist;
+}
+// 关键：入队时就标记 dist，不要出队时才标记，否则同一点会被重复入队
+</script>
+  </div>
+
+  <div class="tip"><b>BFS 为什么用队列而不是栈？</b>换成栈就变成了 DFS。队列保证「先发现的先扩展」，才能一层层向外扩散；栈是「后发现的先扩展」，会一头扎到底。所以：<b>BFS → queue，DFS → stack（或递归）</b>。</div>
+
+  <h3>应用二：模拟 / 约瑟夫环</h3>
+  <p>凡是「按顺序轮流处理、处理完回到队尾」的模型，都可以直接用队列模拟。下面数到 3 的人出列：</p>
+
+  <div class="code" data-title="约瑟夫环（队列模拟）">
+<script type="text/cpp">
+#include <queue>
+#include <iostream>
+using namespace std;
+
+void josephus(int n, int k) {
+    queue<int> q;
+    for (int i = 1; i <= n; ++i) q.push(i);
+
+    while (!q.empty()) {
+        for (int i = 0; i < k - 1; ++i) {   // 前 k-1 个人：出队再入队（绕一圈）
+            q.push(q.front());
+            q.pop();
+        }
+        cout << q.front() << ' ';           // 第 k 个人：真正出列
+        q.pop();
+    }
+}
+// josephus(5, 3) → 3 1 5 2 4
+</script>
+  </div>
+
+  <h3>应用三：单调队列（滑动窗口最值）</h3>
+  <p>队列的进阶用法。求长度为 k 的窗口最大值，用 <code>deque</code> 维护一个下标单调递减的序列，队头永远是当前窗口最大值。总复杂度 <span class="o">O(n)</span>（见下一节 deque）。</p>
+
+  <h3>踩坑清单</h3>
+  <div class="warn">
+    <p style="margin:0 0 8px"><b>① 又是 pop() 无返回值。</b>取值必须先 <code>front()</code> / <code>back()</code>，再 <code>pop()</code>。</p>
+    <p style="margin:0 0 8px"><b>② 空队列 front() 是未定义行为。</b><code>while (!q.empty())</code> 是必须的，别省略。</p>
+    <p style="margin:0 0 8px"><b>③ 队列不能遍历。</b>没有迭代器，没有 <code>q[i]</code>。想遍历就是不断 front + pop（破坏性），或者用 deque。</p>
+    <p style="margin:0 0 8px"><b>④ 需要随机访问就用 deque。</b>queue 是适配器，只给你两头看；deque 才是完整的双端容器，支持 <code>d[i]</code>。</p>
+    <p style="margin:0"><b>⑤ 多组数据忘清空。</b>队列定义在全局时，每组测试数据前要重新赋空：<code>q = queue&lt;int&gt;();</code></p>
+  </div>
+</section>
+
+<!-- ========== 03 deque ========== -->
+<section class="sec" id="deque" style="--c:#0891b2">
+  <div class="sec-head"><div class="sec-num">03</div><h2>双向队列 deque<em>double-ended queue</em></h2></div>
+  <p class="sec-sub">两头都能进出的「加强版 vector」，也是 stack 和 queue 的默认底层。</p>
+
+  <h3>它和 vector、queue 的关系</h3>
+  <p><code>deque</code> 是真正意义上的双端队列容器：<strong>头尾都能 O(1) 插入删除</strong>，同时<strong>支持下标随机访问</strong>。它既不是 vector 也不是 queue，但两边的能力它都有一些。</p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>能力</th><th>vector</th><th>deque</th><th>queue</th><th>stack</th></tr></thead>
+      <tbody>
+        <tr><td>尾部 push/pop</td><td>✔ O(1) 摊还</td><td>✔ O(1)</td><td>✔ push/pop</td><td>✔ push/pop</td></tr>
+        <tr><td>头部 push/pop</td><td><span class="o bad">✘ O(n)</span></td><td>✔ O(1)</td><td>✘</td><td>✘</td></tr>
+        <tr><td>随机访问 <code>[i]</code></td><td>✔ O(1)</td><td>✔ O(1)（略慢）</td><td>✘</td><td>✘</td></tr>
+        <tr><td>迭代器遍历</td><td>✔</td><td>✔</td><td>✘</td><td>✘</td></tr>
+        <tr><td>内存连续性</td><td>✔ 完全连续</td><td>✘ 分段连续</td><td>—</td><td>—</td></tr>
+        <tr><td>中间插入</td><td><span class="o bad">O(n)</span></td><td><span class="o bad">O(n)</span></td><td>✘</td><td>✘</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p><strong>怎么选？</strong>默认用 <code>vector</code>（缓存友好、常数小）。只有确实需要<strong>频繁在头部插入删除</strong>时，才换成 <code>deque</code>。竞赛里 deque 最常见的场景其实是<strong>单调队列</strong>。</p>
+
+  <h3>全部用法</h3>
+  <div class="code" data-title="deque 完整操作">
+<script type="text/cpp">
+#include <deque>
+using namespace std;
+
+deque<int> d;
+
+// ---------- 构造 ----------
+deque<int> a;                       // 空
+deque<int> b(5, 3);                 // 5 个 3
+deque<int> c{1, 2, 3};              // 初始化列表
+deque<int> e(c);                    // 拷贝
+deque<int> f(c.begin(), c.end());   // 迭代器区间
+
+// ---------- 两端插入 / 删除 ----------
+d.push_back(1);                     // 尾部加   → [1]
+d.push_front(0);                    // 头部加   → [0, 1]
+d.emplace_back(2);                  // 原地构造到尾部
+d.emplace_front(-1);                // 原地构造到头部
+d.pop_back();                       // 删尾（无返回值）
+d.pop_front();                      // 删头（无返回值）
+d.pop_front(); d.pop_front();       // → []
+
+// ---------- 访问 ----------
+d = {10, 20, 30};
+int x1 = d[0];                      // 10，不检查边界
+int x2 = d.at(1);                   // 20，越界抛 out_of_range
+int x3 = d.front();                 // 10
+int x4 = d.back();                  // 30
+
+// ---------- 容量 ----------
+d.size(); d.empty(); d.max_size();
+d.resize(5);                        // 扩到 5，新元素默认 0
+d.resize(7, -1);                    // 扩到 7，新元素填 -1
+d.shrink_to_fit();                  // C++11 请求释放多余内存
+d.clear();                          // 清空
+
+// ---------- 插入 / 删除（中间，O(n)）----------
+d = {1, 2, 3};
+d.insert(d.begin() + 1, 9);         // [1, 9, 2, 3]
+d.insert(d.begin() + 1, 3, 7);      // 在位置 1 插入 3 个 7
+d.erase(d.begin());                 // 删掉第一个
+d.erase(d.begin(), d.begin() + 2);  // 删一个区间 [begin, begin+2)
+
+// ---------- 遍历 ----------
+for (int i = 0; i < (int)d.size(); ++i) cout << d[i];
+for (int v : d) cout << v;
+for (auto it = d.begin(); it != d.end(); ++it) cout << *it;
+for (auto it = d.rbegin(); it != d.rend(); ++it) cout << *it;   // 逆序
+</script>
+  </div>
+
+  <h3>典型应用：单调队列求滑动窗口最大值</h3>
+  <p>维护一个 <code>deque</code> 存<strong>下标</strong>，保证对应的值从队头到队尾<strong>单调递减</strong>：</p>
+  <ul>
+    <li>新元素进来时，从队尾弹掉所有比它小的（它们永远不可能再成为最大值）</li>
+    <li>队头下标如果已经滑出窗口，从队头弹掉</li>
+    <li>此时队头就是当前窗口最大值</li>
+  </ul>
+
+  <div class="code" data-title="滑动窗口最大值 O(n)">
+<script type="text/cpp">
+#include <deque>
+#include <vector>
+using namespace std;
+
+vector<int> maxSlidingWindow(const vector<int>& a, int k) {
+    deque<int> dq;                  // 存下标，值单调递减
+    vector<int> res;
+    for (int i = 0; i < (int)a.size(); ++i) {
+        // 1. 队尾比当前小的都弹掉
+        while (!dq.empty() && a[dq.back()] <= a[i]) dq.pop_back();
+        dq.push_back(i);
+
+        // 2. 队头超出窗口范围就弹掉
+        if (dq.front() <= i - k) dq.pop_front();
+
+        // 3. 窗口形成后，队头即最大值
+        if (i >= k - 1) res.push_back(a[dq.front()]);
+    }
+    return res;
+}
+// a = [1,3,-1,-3,5,3,6,7], k = 3  →  [3,3,5,5,6,7]
+// 每个下标最多进队一次、出队一次 → O(n)
+</script>
+  </div>
+
+  <div class="warn">
+    <p style="margin:0 0 8px"><b>deque 的迭代器很脆。</b>在中间 <code>insert</code> / <code>erase</code> 会让<b>所有</b>迭代器、引用、指针失效（比 vector 更严格，vector 只影响插入点之后）。<code>push_front</code> / <code>push_back</code> 也会让所有迭代器失效，但元素引用仍有效。</p>
+    <p style="margin:0"><b>不要对它用 memset / memcpy。</b>内存是分段连续的，不是一整块。</p>
+  </div>
+</section>
+
+<!-- ========== 04 vector ========== -->
+<section class="sec" id="vector" style="--c:#7c3aed">
+  <div class="sec-head"><div class="sec-num">04</div><h2>动态数组 vector<em>最常用的容器</em></h2></div>
+  <p class="sec-sub">能自动变长的数组，连续内存、随机访问 O(1)，是竞赛里的默认选择。</p>
+
+  <h3>为什么它是默认选择</h3>
+  <p>数组的缺点只有一条：<strong>长度固定</strong>。vector 就是把它补上——满了自动扩容。代价是扩容时要「申请新空间 + 搬家」，所以扩容那一次是 <span class="o bad">O(n)</span>，但均摊下来每次 push_back 还是 <span class="o">O(1)</span>。</p>
+
+  <div class="demo" id="demo-vector" style="--c:#7c3aed">
+    <div class="demo-head">
+      <div class="demo-title">交互演示 · size 与 capacity 的区别</div>
+      <div class="demo-hint">容量满时再 push，会翻倍扩容并搬迁</div>
+    </div>
+    <div class="v-slots" id="vSlots"></div>
+    <div class="meter"><i id="vMeter" style="width:0"></i></div>
+    <div class="demo-bar">
+      <button class="btn primary" data-vact="push">push_back</button>
+      <button class="btn" data-vact="pop">pop_back</button>
+      <button class="btn" data-vact="reserve">reserve(16)</button>
+      <button class="btn ghost" data-vact="clear">clear</button>
+      <div class="stat-row" style="margin-left:auto">
+        <div class="stat">size()<b id="vSize">0</b></div>
+        <div class="stat">capacity()<b id="vCap">0</b></div>
+      </div>
+    </div>
+    <div class="log" id="vLog" style="height:70px;margin-top:12px"><div class="dl">虚线格子 = 已分配但未使用的空间</div></div>
+  </div>
+
+  <div class="note"><b>size 是「住了几个人」，capacity 是「盖了几间房」。</b>只有 size 以内的元素才存在，访问 <code>v[size()]</code> 是非法的；capacity 之外的格子还没盖，push 进去才盖。扩容时通常按 2 倍增长（不同实现可能是 1.5~2 倍）。</div>
+
+  <h3>全部用法</h3>
+  <div class="code" data-title="vector 完整操作">
+<script type="text/cpp">
+#include <vector>
+using namespace std;
+
+// ---------- 构造 ----------
+vector<int> v1;                          // 空
+vector<int> v2(5);                       // 5 个 0
+vector<int> v3(5, 3);                    // 5 个 3      → [3,3,3,3,3]
+vector<int> v4{1, 2, 3};                 // 初始化列表  → [1,2,3]
+vector<int> v5(v4);                      // 拷贝
+vector<int> v6(v4.begin(), v4.end());    // 迭代器区间
+
+// ---------- 尾部增删（最常用）----------
+vector<int> v;
+v.push_back(10);                         // [10]
+v.emplace_back(20);                      // [10, 20]，原地构造，比 push_back 少一次拷贝
+v.pop_back();                            // [10]，无返回值
+
+// ---------- 访问 ----------
+v = {10, 20, 30};
+int a = v[0];                            // 10，不做边界检查，最快
+int b = v.at(1);                         // 20，越界抛 std::out_of_range
+int c = v.front();                       // 10
+int d = v.back();                        // 30
+int* p = v.data();                       // 指向首元素的裸指针（C++11）
+
+// ---------- 容量 ----------
+v.size();                                // 元素个数
+v.empty();                               // 是否为空
+v.capacity();                            // 当前已分配空间能容纳多少
+v.reserve(100);                          // 预分配 100 的容量，不改 size
+v.shrink_to_fit();                       // 请求把 capacity 收缩到 size（C++11）
+v.resize(5);                             // 改成 5 个元素，多的补 0，少的截断
+v.resize(8, -1);                         // 改成 8 个，新增的填 -1
+v.clear();                               // 清空，size=0，capacity 不变（!!!）
+
+// ---------- 插入 / 删除（O(n)）----------
+v = {1, 2, 3};
+v.insert(v.begin() + 1, 9);              // [1, 9, 2, 3]
+v.insert(v.begin(), 3, 7);               // 头部插 3 个 7
+v.erase(v.begin());                      // 删第一个
+v.erase(v.begin(), v.begin() + 2);       // 删区间 [begin, begin+2)
+v.assign(4, 5);                          // 重设为 4 个 5
+
+// ---------- 遍历 ----------
+for (int i = 0; i < (int)v.size(); ++i) cout << v[i];
+for (int x : v) cout << x;                              // 只读
+for (int& x : v) x *= 2;                                // 引用，可修改
+for (auto it = v.begin(); it != v.end(); ++it) cout << *it;
+
+// ---------- 交换 ----------
+v.swap(v2);                              // O(1)，只换指针
+
+// ---------- 求和 / 最值（<numeric> <algorithm>）----------
+#include <numeric>
+#include <algorithm>
+int sum = accumulate(v.begin(), v.end(), 0);            // 第三个参数是初始值
+int mx  = *max_element(v.begin(), v.end());
+int mn  = *min_element(v.begin(), v.end());
+reverse(v.begin(), v.end());                            // 原地翻转
+</script>
+  </div>
+
+  <h3>二维数组的正确写法</h3>
+  <p>竞赛里画网格图、存邻接矩阵都用这个。注意 <strong><code>vector&lt;vector&lt;int&gt;&gt;</code> 的两个 <code>&gt;</code> 之间要加空格</strong>（C++11 之前会被当成右移运算符）。</p>
+
+  <div class="code" data-title="二维 vector">
+<script type="text/cpp">
+// n 行 m 列，全部初始化为 0
+vector<vector<int>> g(n, vector<int>(m, 0));
+
+// 访问：g[i][j]
+g[0][0] = 1;
+
+// 邻接表（n 个点）
+vector<vector<int>> adj(n);
+adj[u].push_back(v);
+adj[v].push_back(u);
+
+// 不定长行
+vector<vector<int>> a;
+a.push_back({1, 2, 3});
+a.push_back({4, 5});
+cout << a[0][2];        // 3
+cout << a.size();       // 2 行
+cout << a[1].size();    // 2 列
+
+// 遍历
+for (int i = 0; i < (int)g.size(); ++i)
+    for (int j = 0; j < (int)g[i].size(); ++j)
+        cout << g[i][j];
+</script>
+  </div>
+
+  <div class="warn">
+    <p style="margin:0 0 8px"><b>① <code>v[i]</code> 不检查边界。</b>越界是未定义行为，可能不崩、可能读到脏数据、可能直接 RE。<code>v.at(i)</code> 会检查并抛异常，但慢，竞赛里只在调试时用。</p>
+    <p style="margin:0 0 8px"><b>② <code>size()</code> 是无符号数。</b><code>for (int i = 0; i &lt; v.size() - 1; ++i)</code> 在 <code>v</code> 为空时会死循环。要么转成 <code>(int)v.size()</code>，要么用 <code>i + 1 &lt; v.size()</code>。</p>
+    <p style="margin:0 0 8px"><b>③ 扩容会让所有迭代器、指针、引用失效。</b>别在循环里一边 <code>push_back</code> 一边用旧迭代器。</p>
+    <p style="margin:0 0 8px"><b>④ <code>vector&lt;bool&gt;</code> 是特化版本。</b>它按位存储，不是真正的 bool 数组，<code>&amp;v[0]</code> 拿不到 bool*。需要指针时换 <code>vector&lt;char&gt;</code> 或 <code>bitset</code>。</p>
+    <p style="margin:0"><b>⑤ 别在循环里反复 <code>v.insert(v.begin(), x)</code>。</b>每次都是 O(n)，整体 O(n²)。要头插就换 <code>deque</code>，或者倒着 push 再 reverse。</p>
+  </div>
+</section>
+
+<!-- ========== 05 优先队列 ========== -->
+<section class="sec" id="heap" style="--c:#ea580c">
+  <div class="sec-head"><div class="sec-num">05</div><h2>优先队列 priority_queue<em>堆</em></h2></div>
+  <p class="sec-sub">不按先进先出，按「优先级」出队——每次取出的都是当前最大的（或最小的）。</p>
+
+  <h3>它和 queue 的区别</h3>
+  <p>queue 是「先来先走」，priority_queue 是「<strong>最大的先走</strong>」。它在内部维护一个<strong>二叉堆</strong>，所以 push 和 pop 都是 <span class="o">O(log n)</span>，而取堆顶 <code>top()</code> 是 <span class="o">O(1)</span>。</p>
+
+  <div class="demo" id="demo-heap" style="--c:#ea580c">
+    <div class="demo-head">
+      <div class="demo-title">交互演示 · 大根堆的上浮与下沉</div>
+      <div class="demo-hint">插入后新节点上浮，删除堆顶后末尾节点下沉</div>
+    </div>
+    <div class="heap-stage" id="heapStage"></div>
+    <div class="arr-view" id="heapArr">数组表示：<b>[ ]</b></div>
+    <div class="demo-bar">
+      <button class="btn primary" data-hact="push">push（随机值）</button>
+      <button class="btn" data-hact="pop">pop 堆顶</button>
+      <button class="btn ghost" data-hact="clear">清空</button>
+      <div class="stat-row" style="margin-left:auto">
+        <div class="stat">size()<b id="hSize">0</b></div>
+        <div class="stat">top()<b id="hTop">空</b></div>
+      </div>
+    </div>
+    <div class="log" id="hLog" style="height:76px;margin-top:12px"><div class="dl">堆的性质：父节点 ≥ 两个子节点</div></div>
+  </div>
+
+  <div class="note"><b>堆的数组存储：</b>下标从 0 开始时，节点 <code>i</code> 的父节点是 <code>(i-1)/2</code>，左儿子 <code>2i+1</code>，右儿子 <code>2i+2</code>。所以一个数组就能表示整棵树，不用指针——这正是堆高效的原因。</div>
+
+  <h3>三种写法（背下来）</h3>
+  <div class="code" data-title="大根堆 / 小根堆 / 自定义">
+<script type="text/cpp">
+#include <queue>
+#include <vector>
+#include <functional>
+using namespace std;
+
+// ① 大根堆（默认）：堆顶是最大值
+priority_queue<int> q1;
+q1.push(3); q1.push(9); q1.push(1);
+cout << q1.top();        // 9
+
+// ② 小根堆：堆顶是最小值
+//    模板参数：元素类型，底层容器，比较器
+priority_queue<int, vector<int>, greater<int>> q2;
+q2.push(3); q2.push(9); q2.push(1);
+cout << q2.top();        // 1
+
+// ③ 自定义类型 + 自定义比较
+struct Node { int dist, id; };
+
+struct Cmp {
+    // 返回 true 表示 a 的优先级「低于」b，即 a 排在 b 后面
+    bool operator()(const Node& a, const Node& b) const {
+        return a.dist > b.dist;      // 注意这里是 > ：dist 小的反而优先 → 小根堆
+    }
+};
+priority_queue<Node, vector<Node>, Cmp> q3;
+
+// ④ pair 自动比较：先比 first，first 相同再比 second
+priority_queue<pair<int,int>> q4;      // 按 (first, second) 字典序从大到小
+</script>
+  </div>
+
+  <div class="tip"><b>比较器方向别搞反。</b>记住一句话：<code>cmp(a, b)</code> 返回 <code>true</code> 意味着「a 应该排在 b <b>后面</b>」（a 优先级更低）。所以想建<strong>小根堆</strong>就写 <code>a.dist &gt; b.dist</code>，想建<strong>大根堆</strong>就写 <code>a.dist &lt; b.dist</code>。这和 <code>sort</code> 的 cmp 语义<b>正好相反</b>——sort 里 <code>a &lt; b</code> 是升序，很多人在这里栽跟头。</div>
+
+  <h3>全部操作</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th style="width:190px">操作</th><th>说明</th><th style="width:96px">复杂度</th></tr></thead>
+      <tbody>
+        <tr><td><code>priority_queue&lt;int&gt; pq;</code></td><td>大根堆，初始为空</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>pq.push(x)</code></td><td>插入并上浮调整</td><td><span class="o">O(log n)</span></td></tr>
+        <tr><td><code>pq.pop()</code></td><td>删除堆顶并下沉调整，无返回值</td><td><span class="o">O(log n)</span></td></tr>
+        <tr><td><code>pq.top()</code></td><td>返回堆顶（最大/最小值）</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>pq.size()</code></td><td>元素个数</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>pq.empty()</code></td><td>是否为空</td><td><span class="o">O(1)</span></td></tr>
+        <tr><td><code>pq.emplace(args...)</code></td><td>原地构造</td><td><span class="o">O(log n)</span></td></tr>
+        <tr><td><code>vector&lt;int&gt;(...)</code> 构造</td><td>用区间建堆，比逐个 push 快</td><td><span class="o">O(n)</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="code" data-title="基本用法 + 建堆">
+<script type="text/cpp">
+priority_queue<int> pq;
+pq.push(5);  pq.push(2);  pq.push(8);
+cout << pq.top();        // 8
+pq.pop();                // 删掉 8
+cout << pq.top();        // 5
+cout << pq.size();       // 2
+
+// 用已有数据建堆：O(n)，比 n 次 push（O(n log n)）快
+vector<int> a = {5, 2, 8, 1, 9};
+priority_queue<int> q(a.begin(), a.end());
+cout << q.top();         // 9
+
+// 清空：没有 clear()，赋值空堆
+pq = priority_queue<int>();
+</script>
+  </div>
+
+  <h3>应用：Dijkstra 最短路</h3>
+  <p>优先队列最经典的应用。每次从堆里取出<strong>当前距离最小</strong>的节点去松弛，所以用小根堆：</p>
+
+  <div class="code" data-title="Dijkstra（小根堆）">
+<script type="text/cpp">
+#include <queue>
+#include <vector>
+using namespace std;
+
+const int INF = 0x3f3f3f3f;
+
+vector<int> dijkstra(int s, vector<vector<pair<int,int>>>& g) {
+    int n = g.size();
+    vector<int> dist(n, INF);
+    // pair<距离, 节点>，小根堆：先按距离比，距离相同按节点编号
+    priority_queue<pair<int,int>, vector<pair<int,int>>, greater<>> pq;
+
+    dist[s] = 0;
+    pq.push({0, s});
+
+    while (!pq.empty()) {
+        auto [d, u] = pq.top();          // C++17 结构化绑定
+        pq.pop();
+        if (d > dist[u]) continue;       // 过期数据，跳过（惰性删除）
+
+        for (auto [v, w] : g[u]) {
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+    return dist;
+}
+// 复杂度 O((n + m) log m)
+// 关键：if (d > dist[u]) continue; 这一行不能少，否则会退化
+</script>
+  </div>
+
+  <h3>应用：对顶堆求中位数</h3>
+  <p>一个大根堆存「较小的一半」，一个小根堆存「较大的一半」，两个堆顶就能夹出中位数。这也是「数据流中位数」的标准解法。</p>
+
+  <div class="code" data-title="对顶堆（动态中位数）">
+<script type="text/cpp">
+priority_queue<int> low;                                        // 大根堆，存较小的一半
+priority_queue<int, vector<int>, greater<int>> high;            // 小根堆，存较大的一半
+
+void add(int x) {
+    if (low.empty() || x <= low.top()) low.push(x);
+    else high.push(x);
+
+    // 平衡：low 最多比 high 多 1 个
+    if (low.size() > high.size() + 1) {
+        high.push(low.top()); low.pop();
+    } else if (high.size() > low.size()) {
+        low.push(high.top()); high.pop();
+    }
+}
+
+double median() {
+    if (low.size() == high.size()) return (low.top() + high.top()) / 2.0;
+    return low.top();
+}
+</script>
+  </div>
+
+  <div class="warn">
+    <p style="margin:0 0 8px"><b>① 不能遍历、不能随机访问。</b>只能看 <code>top()</code>。要全部取出就不断 pop（会破坏堆）。</p>
+    <p style="margin:0 0 8px"><b>② 不能修改堆内元素。</b><code>pq.top() = 5</code> 不合法（返回的是 const 引用）。要改只能 pop 再 push。</p>
+    <p style="margin:0 0 8px"><b>③ <code>greater&lt;int&gt;</code> 需要 <code>#include &lt;functional&gt;</code></b>。部分编译器由 <code>&lt;queue&gt;</code> 间接包含，但不要依赖这一点。</p>
+    <p style="margin:0"><b>④ Dijkstra 里忘记判 <code>d &gt; dist[u]</code></b> 会让同一个点被重复扩展，复杂度爆炸——这是最常见的 TLE 原因之一。</p>
+  </div>
+</section>
+
+<!-- ========== 06 set ========== -->
+<section class="sec" id="set" style="--c:#db2777">
+  <div class="sec-head"><div class="sec-num">06</div><h2>集合 set / unordered_set<em>自动去重 + 查找</em></h2></div>
+  <p class="sec-sub">set：有序、去重、O(log n)；unordered_set：无序、去重、平均 O(1)。</p>
+
+  <h3>一张表看懂两者的取舍</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>对比项</th><th>set</th><th>unordered_set</th></tr></thead>
+      <tbody>
+        <tr><td>底层结构</td><td>红黑树（平衡二叉搜索树）</td><td>哈希表（链地址法）</td></tr>
+        <tr><td>是否有序</td><td><b>有序</b>（按 <code>&lt;</code> 升序）</td><td>无序（顺序不可预期）</td></tr>
+        <tr><td>是否去重</td><td>是</td><td>是</td></tr>
+        <tr><td>插入 / 删除 / 查找</td><td><span class="o">O(log n)</span> 稳定</td><td><span class="o">O(1)</span> 平均，最坏 <span class="o bad">O(n)</span></td></tr>
+        <tr><td><code>lower_bound</code></td><td>✔ 支持</td><td>✘ 不支持</td></tr>
+        <tr><td>能否遍历出有序结果</td><td>✔ 直接遍历即有序</td><td>✘ 需额外排序</td></tr>
+        <tr><td>常数 / 内存</td><td>较大</td><td>较小、更快</td></tr>
+        <tr><td>适合场景</td><td>需要前驱后继、排名、区间</td><td>只判断「在不在」</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip"><b>怎么选？</b>只做「存在性判断」和「去重」→ 用 <code>unordered_set</code>，更快。需要<strong>有序遍历</strong>、找<strong>前驱/后继</strong>、<strong>lower_bound</strong>、求排名 → 用 <code>set</code>。拿不准就先写 set，被卡常再换。</div>
+
+  <h3>set 全部用法</h3>
+  <div class="code" data-title="set 完整操作">
+<script type="text/cpp">
+#include <set>
+using namespace std;
+
+// ---------- 构造 ----------
+set<int> s;                              // 空，默认 less<int> 升序
+set<int> s2{3, 1, 2, 2, 1};              // → {1, 2, 3}，自动去重排序
+set<int, greater<int>> s3;               // 降序
+
+// ---------- 插入 ----------
+s.insert(5);                             // 返回 pair<iterator,bool>，second 表示是否真的插入
+s.insert(5);                             // 已存在，插入失败，size 不变
+s.emplace(7);                            // 原地构造
+s.insert({1, 2, 3});                    // 插一串
+auto [it, ok] = s.insert(9);             // C++17：it 指向该元素，ok 是否新插入
+
+// ---------- 删除 ----------
+s.erase(5);                              // 按值删，返回删除个数（0 或 1）
+s.erase(it);                             // 按迭代器删，返回下一个位置
+s.erase(s.begin(), s.end());             // 删区间
+s.clear();                               // 清空
+
+// ---------- 查找 ----------
+s.count(5);                              // 0 或 1（set 里不会超过 1）
+s.find(5);                               // 找到返回迭代器，否则返回 s.end()
+if (s.find(5) != s.end()) { /* 存在 */ }
+if (s.count(5)) { /* 存在，更简洁 */ }
+
+// ---------- 有序相关（set 的杀手锏）----------
+auto it = s.lower_bound(5);              // 第一个 >= 5 的位置
+auto it2 = s.upper_bound(5);             // 第一个 >  5 的位置
+auto it3 = s.begin();                    // 最小值
+auto it4 = prev(s.end());                // 最大值
+// 前驱：小于 x 的最大值
+auto p = s.lower_bound(5);
+if (p != s.begin()) { --p; cout << *p; }
+// 后继：大于 x 的最小值
+auto q = s.upper_bound(5);
+if (q != s.end()) cout << *q;
+
+// ---------- 遍历（天然有序）----------
+for (int x : s) cout << x << ' ';         // 1 2 3 ...
+for (auto it = s.rbegin(); it != s.rend(); ++it) cout << *it;   // 逆序
+
+// ---------- 其它 ----------
+s.size(); s.empty();
+s.swap(s2);
+</script>
+  </div>
+
+  <h3>unordered_set 全部用法</h3>
+  <div class="code" data-title="unordered_set 完整操作">
+<script type="text/cpp">
+#include <unordered_set>
+using namespace std;
+
+unordered_set<int> us;                   // 空
+unordered_set<int> us2{3, 1, 2, 2};      // {1,2,3} 之一，顺序不定
+
+// 插入 / 删除（接口和 set 一致）
+us.insert(5);
+us.emplace(7);
+us.erase(5);
+us.erase(us.find(7));                    // 按迭代器删；注意 find 失败时 erase(end()) 是 UB
+us.clear();
+
+// 查找（平均 O(1)）
+us.count(5);                             // 0 / 1
+us.find(5);                              // 迭代器或 end()
+
+// 遍历（无序！）
+for (int x : us) cout << x << ' ';
+
+// ---------- 性能调优（防 TLE 关键）----------
+us.reserve(1000000);                     // 预分配桶，避免反复 rehash
+us.max_load_factor(0.7);                 // 负载因子调低 → 冲突少、更快，但更费内存
+us.rehash(2000000);                      // 强制重建为至少 n 个桶
+
+// 注意：unordered_set 没有 lower_bound / upper_bound
+// 也没有 < 比较运算符，不能直接比较两个集合的大小关系
+</script>
+  </div>
+
+  <h3>自定义类型放进 set</h3>
+  <p><code>set</code> 需要知道「谁大谁小」，所以元素类型必须支持 <code>&lt;</code>。两种写法：</p>
+
+  <div class="code" data-title="结构体 / pair">
+<script type="text/cpp">
+// ① 重载 operator< （推荐）
+struct P {
+    int x, y;
+    bool operator<(const P& o) const {
+        if (x != o.x) return x < o.x;
+        return y < o.y;                  // 必须比较「全部」关键字段，否则会被误去重
+    }
+};
+set<P> sp;
+sp.insert({1, 2});
+
+// ② 自定义比较器
+struct Cmp {
+    bool operator()(const P& a, const P& b) const {
+        return a.x != b.x ? a.x < b.x : a.y < b.y;
+    }
+};
+set<P, Cmp> sp2;
+
+// ③ pair 自带比较：先 first 再 second
+set<pair<int,int>> ps;
+ps.insert({1, 2});
+ps.insert({1, 2});                       // 重复，插入失败
+
+// ④ 放 vector / string 也行（它们都有 operator<）
+set<vector<int>> sv;
+set<string> ss;
+</script>
+  </div>
+
+  <h3>multiset：允许重复</h3>
+  <div class="code" data-title="multiset">
+<script type="text/cpp">
+multiset<int> ms;
+ms.insert(3); ms.insert(3); ms.insert(1);
+cout << ms.count(3);            // 2（set 里永远是 0/1）
+cout << ms.size();              // 3
+
+// 删除所有等于 3 的元素
+ms.erase(3);                    // 全删，返回删除个数 2
+
+// 只删其中一个 3
+auto it = ms.find(3);           // find 返回第一个 3
+if (it != ms.end()) ms.erase(it);   // 只删这一个
+
+// equal_range：一次拿到所有等于 3 的区间 [first, last)
+auto [l, r] = ms.equal_range(3);
+for (auto i = l; i != r; ++i) cout << *i;
+</script>
+  </div>
+
+  <div class="warn">
+    <p style="margin:0 0 8px"><b>① <code>erase(x)</code> 和 <code>erase(it)</code> 完全不同。</b>前者按值删（set 删 0/1 个，multiset 全删），后者按位置删一个。</p>
+    <p style="margin:0 0 8px"><b>② 不要用 <code>std::lower_bound(s.begin(), s.end(), x)</code>。</b>这是对迭代器做二分，set 的迭代器不是随机访问，复杂度退化成 <span class="o bad">O(n)</span>。必须用成员函数 <code>s.lower_bound(x)</code>，才是 <span class="o">O(log n)</span>。</p>
+    <p style="margin:0 0 8px"><b>③ 迭代器只能读，不能改。</b><code>*it = 5</code> 编译错误——改了会破坏红黑树的有序性。要改就删了重插。</p>
+    <p style="margin:0 0 8px"><b>④ 自定义类型比较字段不全 = 元素被误判重复。</b>只按 x 比较的 P，{1,2} 和 {1,3} 会被当成同一个。</p>
+    <p style="margin:0"><b>⑤ unordered_set 的迭代顺序不稳定。</b>不要依赖它输出特定顺序，也不要对两个 unordered 容器用 <code>==</code> 期望「有序相等」。</p>
+  </div>
+</section>
+
+<!-- ========== 07 map ========== -->
+<section class="sec" id="map" style="--c:#4f46e5">
+  <div class="sec-head"><div class="sec-num">07</div><h2>映射 map / unordered_map<em>键值对</em></h2></div>
+  <p class="sec-sub">从 key 查到 value。map 按 key 有序，unordered_map 用哈希、平均 O(1)。</p>
+
+  <h3>和 set 的关系</h3>
+  <p>把 <code>set</code> 想成「只存 key 的 map」，把 <code>map</code> 想成「存了 value 的 set」，底层都是红黑树。所以 set 的特性 map 全有：<strong>key 唯一、按 key 有序、key 不可修改</strong>。</p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th>对比项</th><th>map</th><th>unordered_map</th></tr></thead>
+      <tbody>
+        <tr><td>底层</td><td>红黑树</td><td>哈希表</td></tr>
+        <tr><td>key 是否有序</td><td><b>有序</b></td><td>无序</td></tr>
+        <tr><td>单次操作</td><td><span class="o">O(log n)</span></td><td><span class="o">O(1)</span> 平均</td></tr>
+        <tr><td>支持 <code>lower_bound</code></td><td>✔</td><td>✘</td></tr>
+        <tr><td>典型用途</td><td>按 key 排序输出、区间查询、前驱后继</td><td>计数、离散化、缓存、快速查表</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>map 全部用法</h3>
+  <div class="code" data-title="map 完整操作">
+<script type="text/cpp">
+#include <map>
+#include <string>
+using namespace std;
+
+// ---------- 构造 ----------
+map<string, int> mp;                     // 空，按 key 升序
+map<string, int> mp2{{"a", 1}, {"b", 2}};
+map<string, int, greater<string>> mp3;   // key 降序
+
+// ---------- 插入 ----------
+mp["apple"] = 3;                         // 最常用：不存在则插入，存在则覆盖
+mp.insert({"banana", 5});                // 已存在则插入失败（不覆盖）
+mp.insert(make_pair("cherry", 7));
+mp.emplace("date", 9);                   // 原地构造
+auto [it, ok] = mp.insert({"apple", 100});   // ok == false，apple 仍是 3
+
+// ---------- 访问 ----------
+int a = mp["apple"];                     // 3
+mp["apple"] = 10;                        // 修改
+int b = mp.at("banana");                 // 5，key 不存在会抛 out_of_range
+// 注意：mp["xxx"] 在 key 不存在时会「插入一个默认值 0」！！！
+
+// ---------- 查找（不插入）----------
+if (mp.count("apple")) { }               // 0 / 1
+auto it = mp.find("apple");
+if (it != mp.end()) cout << it->first << "=" << it->second;
+
+// ---------- 删除 ----------
+mp.erase("apple");                       // 按 key 删，返回个数
+mp.erase(it);                            // 按迭代器删
+mp.erase(mp.begin(), mp.end());          // 清空
+mp.clear();
+
+// ---------- 遍历（按 key 有序）----------
+for (auto& [k, v] : mp) cout << k << " " << v;       // C++17 结构化绑定
+for (auto& p : mp) cout << p.first << " " << p.second;   // 老写法
+
+// ---------- 有序相关 ----------
+auto lo = mp.lower_bound("b");           // 第一个 key >= "b"
+auto up = mp.upper_bound("b");           // 第一个 key >  "b"
+mp.begin()->first;                       // 最小 key
+prev(mp.end())->first;                   // 最大 key
+
+// ---------- 其它 ----------
+mp.size(); mp.empty(); mp.swap(mp2);
+</script>
+  </div>
+
+  <h3>unordered_map 全部用法</h3>
+  <div class="code" data-title="unordered_map">
+<script type="text/cpp">
+#include <unordered_map>
+using namespace std;
+
+unordered_map<string, int> um;
+um["a"] = 1;
+um.insert({"b", 2});
+um.emplace("c", 3);
+um.at("a");                              // 1
+um.count("a");                           // 1
+um.find("a");                            // 迭代器
+um.erase("a");
+um.clear();
+
+// 遍历（顺序不定）
+for (auto& [k, v] : um) cout << k << " " << v;
+
+// ---------- 防 TLE 三件套 ----------
+um.reserve(2000000);                     // 按预估元素数 * 2 来设
+um.max_load_factor(0.7);
+// 如果还是慢，考虑换 map 或手写哈希（gp_hash_table / 链式前向星）
+
+// 自定义 key：需要提供哈希函数
+struct P { int x, y; bool operator==(const P& o) const { return x == o.x && y == o.y; } };
+struct PHash {
+    size_t operator()(const P& p) const {
+        return hash<long long>()((long long)p.x * 1000003 + p.y);
+    }
+};
+unordered_map<P, int, PHash> pm;
+</script>
+  </div>
+
+  <h3>三种「取值」方式的区别（重要）</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th style="width:150px">写法</th><th>key 不存在时</th><th>是否插入</th><th>速度</th></tr></thead>
+      <tbody>
+        <tr><td><code>m[k]</code></td><td>创建 <code>k</code> 并赋默认值 0</td><td><b style="color:#b42318">会插入</b></td><td>快</td></tr>
+        <tr><td><code>m.at(k)</code></td><td>抛 <code>out_of_range</code> 异常</td><td>不会</td><td>快</td></tr>
+        <tr><td><code>m.find(k)</code></td><td>返回 <code>end()</code></td><td>不会</td><td>快</td></tr>
+        <tr><td><code>m.count(k)</code></td><td>返回 0</td><td>不会</td><td>快</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="warn">
+    <p style="margin:0 0 8px"><b>① <code>m[k]</code> 会悄悄插入元素。</b>这是 map 最著名的坑。用 <code>if (m[x]) ...</code> 判断存在性，会顺手塞进去一个 0，导致 size 变大、遍历多出垃圾项、甚至死循环：</p>
+    <p style="margin:0 0 12px"><code>for (auto&amp; [k, v] : m) if (m[v]) ... &nbsp;// 边遍历边插入 → 迭代器失效 / RE</code></p>
+    <p style="margin:0 0 8px"><b>② 查询一律用 <code>find</code> 或 <code>count</code>，只有确定要写入时才用 <code>[]</code>。</b></p>
+    <p style="margin:0 0 8px"><b>③ map 的 key 是 const，不能改。</b><code>it-&gt;first = "x"</code> 编译错误，要改只能删了重插。</p>
+    <p style="margin:0 0 8px"><b>④ unordered_map 在竞赛里可能被卡。</b>出题人会构造哈希冲突数据，让它退化到 O(n)。看到 1e5 以上数据 + 纯哈希题，要么 reserve，要么用 map。</p>
+    <p style="margin:0"><b>⑤ 别对 map 用 <code>std::sort</code>。</b>它本来就有序，排序要用 <code>vector&lt;pair&gt;</code> 转存；如果只是想按 value 排序，也必须先转存再排。</p>
+  </div>
+
+  <h3>两个高频套路</h3>
+  <div class="code" data-title="计数 与 邻接表">
+<script type="text/cpp">
+// ① 计数（离散化统计）
+unordered_map<int, int> cnt;
+for (int x : a) cnt[x]++;                // 这里用 [] 是安全的，本来就要写
+
+// 需要按数值从小到大输出统计结果 → 用 map
+map<int, int> ordered;
+for (int x : a) ordered[x]++;
+for (auto& [v, c] : ordered) cout << v << " 出现 " << c << " 次\n";
+
+// ② 用 map 存邻接表（点数大、稀疏图）
+map<int, vector<pair<int,int>>> g;       // u -> {(v, w), ...}
+g[u].push_back({v, w});                  // 注意：g[u] 会插入空 vector，这是期望行为
+
+// ③ 字符串计数（词频统计）
+map<string, int> freq;
+for (auto& w : words) freq[w]++;
+for (auto& [w, c] : freq) if (c > 1) cout << w << '\n';
+</script>
+  </div>
+</section>
+
+<!-- ========== 08 sort / unique ========== -->
+<section class="sec" id="sort" style="--c:#d97706">
+  <div class="sec-head"><div class="sec-num">08</div><h2>排序与去重 sort / unique<em>&lt;algorithm&gt;</em></h2></div>
+  <p class="sec-sub">sort 平均 O(n log n)，unique 是 O(n) 的「相邻去重」——必须配合 sort 使用。</p>
+
+  <h3>sort 的全部写法</h3>
+  <div class="code" data-title="sort 完整用法">
+<script type="text/cpp">
+#include <algorithm>
+#include <vector>
+#include <functional>
+using namespace std;
+
+vector<int> v = {5, 2, 8, 1, 9, 3};
+
+// ---------- 三种基本排序 ----------
+sort(v.begin(), v.end());                        // 升序：1 2 3 5 8 9
+sort(v.begin(), v.end(), greater<int>());        // 降序：9 8 5 3 2 1
+sort(v.begin(), v.end(), [](int a, int b) {      // lambda 等价写法
+    return a > b;
+});
+
+// ---------- 只排一部分 ----------
+sort(v.begin() + 1, v.begin() + 4);              // 排 [1, 4) 这三个
+sort(a, a + n);                                  // 普通数组
+
+// ---------- 结构体排序 ----------
+struct Node { int id, score; string name; };
+vector<Node> ns = {{1, 90, "A"}, {2, 85, "B"}, {3, 90, "C"}};
+
+sort(ns.begin(), ns.end(), [](const Node& a, const Node& b) {
+    if (a.score != b.score) return a.score > b.score;   // 先按分数降序
+    return a.id < b.id;                                  // 分数相同按 id 升序
+});
+
+// ---------- 多关键字（用 tuple 更省事）----------
+sort(ns.begin(), ns.end(), [](const Node& a, const Node& b) {
+    return tie(a.score, a.id) < tie(b.score, b.id);
+});
+
+// ---------- 稳定性 ----------
+stable_sort(v.begin(), v.end(), cmp);            // 相等元素保持原相对顺序，O(n log²n)
+// 一般 sort 就够；需要「按第一关键字排序但保留第二关键字原有顺序」时用 stable_sort
+
+// ---------- 部分排序 / 第 k 小 ----------
+partial_sort(v.begin(), v.begin() + 3, v.end()); // 只把最小的 3 个排到前面，O(n log k)
+nth_element(v.begin(), v.begin() + k, v.end());  // 让 v[k] 就位，左边都不大于它，平均 O(n)
+</script>
+  </div>
+
+  <div class="demo" id="demo-sort" style="--c:#d97706">
+    <div class="demo-head">
+      <div class="demo-title">动画演示 · 选择排序的过程</div>
+      <div class="demo-hint">红色是当前最小值，每轮把它放到已排好的末尾</div>
+    </div>
+    <div class="bars" id="sortBars"></div>
+    <div class="demo-bar">
+      <button class="btn primary" data-sortact="play">播放</button>
+      <button class="btn" data-sortact="reset">重置</button>
+      <div class="log" id="sortLog" style="height:44px;flex:1;min-width:180px;padding:6px 12px">
+        <div class="dl">点击「播放」开始</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note"><b>std::sort 用的是内省排序（introsort）</b>：快速排序 + 堆排序 + 插入排序的混合体。平均 <span class="o">O(n log n)</span>，最坏也是 <span class="o">O(n log n)</span>（快排退化时会切换成堆排序）。所以它<strong>没有 O(n²) 的最坏情况</strong>，可以放心用。上面动画只是为了让你看清「排序在做什么」，不是 std::sort 的真实过程。</div>
+
+  <h3>unique：只是「把重复的挪到后面」</h3>
+  <p>这是最大的认知误区：<code>unique</code> <strong>不删除元素，也不改变容器大小</strong>。它只是把不重复的元素依次往前搬，返回「新的逻辑结尾」迭代器。真正的删除要自己做 <code>erase</code>。</p>
+
+  <div class="demo" id="demo-unique" style="--c:#d97706">
+    <div class="demo-head">
+      <div class="demo-title">动画演示 · unique 的双指针搬运</div>
+      <div class="demo-hint">写入指针 w 只在新值出现时前进，读取指针 r 一直前进</div>
+    </div>
+    <div class="cell-row-wrap"><div class="cells" id="uniqCells"></div></div>
+    <div class="demo-bar">
+      <button class="btn primary" data-uact="step">下一步</button>
+      <button class="btn" data-uact="auto">自动播放</button>
+      <button class="btn ghost" data-uact="reset">重置</button>
+      <div class="log" id="uniqLog" style="height:44px;flex:1;min-width:180px;padding:6px 12px">
+        <div class="dl">序列：1 1 2 3 3 3 5</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="code" data-title="sort + unique 标准去重三行">
+<script type="text/cpp">
+#include <algorithm>
+#include <vector>
+using namespace std;
+
+vector<int> v = {3, 1, 3, 2, 1, 3};
+
+sort(v.begin(), v.end());                        // ① 先排序：1 1 2 3 3 3
+auto it = unique(v.begin(), v.end());            // ② 去重：1 2 3 ? ? ?，it 指向第一个「废弃」位置
+v.erase(it, v.end());                            // ③ 真删除：1 2 3
+
+cout << v.size();                                // 3
+
+// ---------- 常见简写 ----------
+v.erase(unique(v.begin(), v.end()), v.end());
+
+// ---------- 结构体去重 ----------
+struct P { int u, v; };
+vector<P> a = {{1,2},{1,2},{3,4}};
+sort(a.begin(), a.end(), [](const P& x, const P& y) {
+    return x.u != y.u ? x.u < y.u : x.v < y.v;
+});
+a.erase(unique(a.begin(), a.end(), [](const P& x, const P& y) {
+    return x.u == y.u && x.v == y.v;             // 相等就视为重复
+}), a.end());
+// a → {{1,2},{3,4}}
+
+// ---------- 字符串去重 ----------
+string s = "banana";
+sort(s.begin(), s.end());                        // "aaabnn"
+s.erase(unique(s.begin(), s.end()), s.end());    // "abn"
+</script>
+  </div>
+
+  <div class="warn">
+    <p style="margin:0 0 8px"><b>① 比较函数不能写 <code>&lt;=</code>。</b>必须是严格弱序（<code>&lt;</code>）。写 <code>return a &lt;= b;</code> 会导致 <code>sort</code> 越界访问、RE 或死循环——这是最经典的 UB。相等时返回 <code>false</code>：<code>return a &lt; b;</code> 就够了。</p>
+    <p style="margin:0 0 8px"><b>② 忘记 <code>sort</code> 直接用 <code>unique</code>。</b>unique 只比较<strong>相邻</strong>元素，没排序的序列去不干净，例如 <code>1 2 1</code> 会原样保留。</p>
+    <p style="margin:0 0 8px"><b>③ <code>sort</code> 不能用于 list / set。</b>它们没有随机访问迭代器。<code>list</code> 用自己的 <code>l.sort()</code>，set 本来就有序。</p>
+    <p style="margin:0 0 8px"><b>④ 区间是左闭右开。</b><code>sort(a + l, a + r)</code> 排的是 <code>[l, r)</code>，不含 r。想排 <code>l..r</code> 要写 <code>a + r + 1</code>。</p>
+    <p style="margin:0"><b>⑤ 排序后原下标丢失。</b>需要保留原始位置就排下标数组，或存 <code>pair&lt;值, 下标&gt;</code>。</p>
+  </div>
+</section>
+
+<!-- ========== 09 二分 ========== -->
+<section class="sec" id="binary" style="--c:#dc2626">
+  <div class="sec-head"><div class="sec-num">09</div><h2>二分查找 lower_bound / upper_bound<em>O(log n)</em></h2></div>
+  <p class="sec-sub">在有序序列里，找「第一个满足条件的位置」。四个函数，一张表记牢。</p>
+
+  <h3>四个函数的精确定义</h3>
+  <p>假设区间是升序（按 <code>&lt;</code> 排列）。这是最容易记混的地方，请盯着表看 30 秒：</p>
+
+  <div class="tw">
+    <table>
+      <thead><tr><th style="width:220px">函数</th><th>返回位置</th><th>数学含义</th><th>找不到时</th></tr></thead>
+      <tbody>
+        <tr><td><code>lower_bound(b, e, x)</code></td><td>第一个 <b>≥ x</b> 的元素</td><td>下界 / 左边界</td><td><code>end()</code></td></tr>
+        <tr><td><code>upper_bound(b, e, x)</code></td><td>第一个 <b>&gt; x</b> 的元素</td><td>上界 / 右边界</td><td><code>end()</code></td></tr>
+        <tr><td><code>binary_search(b, e, x)</code></td><td>bool，是否存在</td><td>—</td><td><code>false</code></td></tr>
+        <tr><td><code>equal_range(b, e, x)</code></td><td>pair，<code>[lower, upper)</code></td><td>等于 x 的整个区间</td><td>空区间</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>记忆口诀：<strong>lower 带「等于」，upper 不带</strong>。所以 <code>upper - lower</code> 正好是 <code>x</code> 出现的次数。</p>
+
+  <div class="demo" id="demo-binary" style="--c:#dc2626">
+    <div class="demo-head">
+      <div class="demo-title">动画演示 · 二分查找 x = 3</div>
+      <div class="demo-hint">黄色是当前 mid，橙色是搜索区间，蓝/橙标记是最终答案</div>
+    </div>
+    <div class="cell-row-wrap"><div class="cells" id="binCells"></div></div>
+    <div class="demo-bar">
+      <button class="btn primary" data-bact="play">开始查找</button>
+      <button class="btn ghost" data-bact="reset">重置</button>
+      <div class="stat-row" style="margin-left:auto">
+        <div class="stat">lower_bound<b id="lbRes">—</b></div>
+        <div class="stat">upper_bound<b id="ubRes">—</b></div>
+      </div>
+    </div>
+    <div class="log" id="binLog" style="height:66px;margin-top:12px"><div class="dl">数组已排序：1 3 3 3 5 7 9 11</div></div>
+    <div class="legend">
+      <span><i style="background:#fef3c7;border:1px solid #f59e0b"></i>当前 mid</span>
+      <span><i style="background:#fef4e6;border:1px solid #fbbf24"></i>搜索区间</span>
+      <span><i style="background:#dbeafe;border:1px solid #2563eb"></i>lower_bound</span>
+      <span><i style="background:#ffedd5;border:1px solid #ea580c"></i>upper_bound</span>
+    </div>
+  </div>
+
+  <h3>全部用法</h3>
+  <div class="code" data-title="lower_bound / upper_bound 完整用法">
+<script type="text/cpp">
+#include <algorithm>
+#include <vector>
+#include <set>
+using namespace std;
+
+vector<int> v = {1, 3, 3, 3, 5, 7, 9, 11};
+
+// ---------- 基本：返回迭代器 ----------
+auto lo = lower_bound(v.begin(), v.end(), 3);    // 指向第 1 个 3（下标 1）
+auto up = upper_bound(v.begin(), v.end(), 3);    // 指向 5（下标 4）
+
+// ---------- 转成下标 ----------
+int l = lower_bound(v.begin(), v.end(), 3) - v.begin();    // 1
+int r = upper_bound(v.begin(), v.end(), 3) - v.begin();    // 4
+
+// ---------- 出现次数 ----------
+int cnt = upper_bound(v.begin(), v.end(), 3)
+        - lower_bound(v.begin(), v.end(), 3);              // 3
+
+// ---------- 是否存在 ----------
+bool ex = binary_search(v.begin(), v.end(), 5);            // true
+// 或： lower_bound(...) != v.end() && *it == x
+
+// ---------- 普通数组 ----------
+int a[8] = {1, 3, 3, 3, 5, 7, 9, 11};
+int p = lower_bound(a, a + 8, 3) - a;                      // 1
+int q = upper_bound(a, a + 8, 3) - a;                      // 4
+
+// ---------- 降序序列 ----------
+vector<int> d = {9, 7, 5, 3, 3, 1};
+// 降序时「不小于 x」要用 greater<int> 作比较器
+auto it = lower_bound(d.begin(), d.end(), 3, greater<int>());   // 第一个 <= 3
+auto it2 = upper_bound(d.begin(), d.end(), 3, greater<int>());  // 第一个 <  3
+
+// ---------- 结构体：按某个字段二分 ----------
+struct Node { int id, val; };
+vector<Node> ns = {{1,10},{2,20},{3,30}};      // 已按 id 升序
+auto f = lower_bound(ns.begin(), ns.end(), 20,
+                     [](const Node& a, int x) { return a.id < x; });  // 找 id >= 20
+
+// ---------- set / map：必须用成员函数 ----------
+set<int> s = {1, 3, 5, 7};
+auto si = s.lower_bound(3);                    // O(log n) ✔
+auto sj = s.upper_bound(3);
+// 千万不要： std::lower_bound(s.begin(), s.end(), 3);  // O(n) ✘
+
+map<int,int> mp;
+auto mi = mp.lower_bound(3);                   // 按 key 二分
+</script>
+  </div>
+
+  <h3>三个高频模板</h3>
+  <div class="code" data-title="前驱 / 后继 / 区间计数">
+<script type="text/cpp">
+// ---------- ① 严格小于 x 的最大值（前驱）----------
+auto it = lower_bound(v.begin(), v.end(), x);
+if (it != v.begin()) {
+    --it;
+    cout << *it;                    // 小于 x 的最大值
+} else {
+    cout << "不存在";
+}
+
+// ---------- ② 严格大于 x 的最小值（后继）----------
+auto jt = upper_bound(v.begin(), v.end(), x);
+if (jt != v.end()) cout << *jt;     // 大于 x 的最小值
+
+// ---------- ③ 统计值在 [L, R] 内的元素个数 ----------
+int c = upper_bound(v.begin(), v.end(), R)
+      - lower_bound(v.begin(), v.end(), L);
+
+// ---------- ④ 在 set 上做前驱后继（最常用）----------
+set<int> s;
+auto it2 = s.lower_bound(x);
+if (it2 != s.end())   { /* *it2 是 >= x 的最小值 */ }
+if (it2 != s.begin()) { --it2; /* 现在是 < x 的最大值 */ }
+</script>
+  </div>
+
+  <div class="warn">
+    <p style="margin:0 0 8px"><b>① 序列没排序就别二分。</b>lower_bound 只要求区间「已按比较器划分」，乱序数组上结果是未定义的（不是报错，是悄悄错）。</p>
+    <p style="margin:0 0 8px"><b>② 用 <code>lower_bound</code> 判断存在性必须补一步。</b><code>it != end()</code> 只能说明「有元素 ≥ x」，还要 <code>*it == x</code> 才说明真的存在。</p>
+    <p style="margin:0 0 8px"><b>③ 降序数组忘了加 <code>greater&lt;int&gt;()</code>。</b>不加的话比较方向反了，结果完全错。</p>
+    <p style="margin:0 0 8px"><b>④ 在 set / map 上用 <code>std::lower_bound</code>。</b>复杂度从 <span class="o">O(log n)</span> 退化到 <span class="o">O(n)</span>，10⁵ 数据直接 TLE。一定用 <code>s.lower_bound(x)</code>。</p>
+    <p style="margin:0"><b>⑤ 浮点数别直接二分相等。</b>用 <code>lower_bound</code> 找浮点数要传比较器并处理精度，通常改用手写二分 + eps。</p>
+  </div>
+</section>
+
+<!-- ========== 10 速查 ========== -->
+<section class="sec" id="cheat" style="--c:#0f766e">
+  <div class="sec-head"><div class="sec-num">10</div><h2>速查与踩坑总表<em>cheatsheet</em></h2></div>
+  <p class="sec-sub">考前 5 分钟看这一页就够了。</p>
+
+  <h3>选容器决策表</h3>
+  <div class="tw">
+    <table class="fixed-3">
+      <thead><tr><th>需求</th><th>用什么</th><th>关键操作</th></tr></thead>
+      <tbody>
+        <tr><td>存一串数、要下标访问</td><td><code>vector</code></td><td><code>push_back</code> / <code>v[i]</code></td></tr>
+        <tr><td>后进先出（撤销、括号、DFS）</td><td><code>stack</code></td><td><code>push</code> / <code>pop</code> / <code>top</code></td></tr>
+        <tr><td>先进先出（BFS、模拟排队）</td><td><code>queue</code></td><td><code>push</code> / <code>pop</code> / <code>front</code></td></tr>
+        <tr><td>两头都要增删</td><td><code>deque</code></td><td><code>push_front</code> / <code>pop_front</code></td></tr>
+        <tr><td>动态最值（Dijkstra、调度）</td><td><code>priority_queue</code></td><td><code>push</code> / <code>top</code> / <code>pop</code></td></tr>
+        <tr><td>去重 + 判断存在</td><td><code>unordered_set</code></td><td><code>insert</code> / <code>count</code></td></tr>
+        <tr><td>有序集合、前驱后继、排名</td><td><code>set</code></td><td><code>lower_bound</code> / <code>insert</code></td></tr>
+        <tr><td>key → value 快速查</td><td><code>unordered_map</code></td><td><code>m[k]</code> / <code>find</code></td></tr>
+        <tr><td>按 key 有序输出、区间查询</td><td><code>map</code></td><td><code>m[k]</code> / <code>lower_bound</code></td></tr>
+        <tr><td>排序 / 去重 / 二分</td><td><code>sort</code> / <code>unique</code> / <code>lower_bound</code></td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>复杂度总表</h3>
+  <div class="tw">
+    <table>
+      <thead><tr><th>容器</th><th>插入</th><th>删除</th><th>查找</th><th>有序</th><th>随机访问</th><th>迭代器失效时机</th></tr></thead>
+      <tbody>
+        <tr><td><code>vector</code></td><td>尾部 <span class="o">O(1)</span> / 中间 <span class="o bad">O(n)</span></td><td>尾部 <span class="o">O(1)</span> / 中间 <span class="o bad">O(n)</span></td><td><span class="o bad">O(n)</span></td><td>否</td><td>✔</td><td>扩容时全部失效</td></tr>
+        <tr><td><code>deque</code></td><td>两端 <span class="o">O(1)</span> / 中间 <span class="o bad">O(n)</span></td><td>两端 <span class="o">O(1)</span> / 中间 <span class="o bad">O(n)</span></td><td><span class="o bad">O(n)</span></td><td>否</td><td>✔</td><td>中间增删时全部失效</td></tr>
+        <tr><td><code>stack</code></td><td>顶部 <span class="o">O(1)</span></td><td>顶部 <span class="o">O(1)</span></td><td>—</td><td>否</td><td>✘</td><td>—</td></tr>
+        <tr><td><code>queue</code></td><td>尾部 <span class="o">O(1)</span></td><td>头部 <span class="o">O(1)</span></td><td>—</td><td>否</td><td>✘</td><td>—</td></tr>
+        <tr><td><code>priority_queue</code></td><td><span class="o">O(log n)</span></td><td>堆顶 <span class="o">O(log n)</span></td><td>只看堆顶 <span class="o">O(1)</span></td><td>堆序</td><td>✘</td><td>—</td></tr>
+        <tr><td><code>set</code> / <code>map</code></td><td><span class="o">O(log n)</span></td><td><span class="o">O(log n)</span></td><td><span class="o">O(log n)</span></td><td>✔</td><td>✘</td><td>只影响被删的那个</td></tr>
+        <tr><td><code>unordered_set</code> / <code>unordered_map</code></td><td>平均 <span class="o">O(1)</span></td><td>平均 <span class="o">O(1)</span></td><td>平均 <span class="o">O(1)</span></td><td>✘</td><td>✘</td><td>rehash 时全部失效</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>最容易犯的 12 个错</h3>
+  <div class="grid2">
+    <div class="mini"><h4>① pop 没有返回值</h4><p><code>int x = q.pop();</code> ✘<br><code>int x = q.front(); q.pop();</code> ✔</p></div>
+    <div class="mini"><h4>② 空容器取 top/front</h4><p>UB，可能读到垃圾值。先 <code>!empty()</code> 判断。</p></div>
+    <div class="mini"><h4>③ <code>size()-1</code> 下溢</h4><p>size 是无符号数，空容器时 <code>size()-1</code> 变成 42 亿。</p></div>
+    <div class="mini"><h4>④ <code>m[k]</code> 意外插入</h4><p>查询用 <code>find</code> / <code>count</code>，确认要写才用 <code>[]</code>。</p></div>
+    <div class="mini"><h4>⑤ cmp 用了 <code>&lt;=</code></h4><p>必须严格弱序，相等返回 false，否则 sort 会崩。</p></div>
+    <div class="mini"><h4>⑥ unique 前没排序</h4><p>unique 只去相邻重复，必须先 <code>sort</code>。</p></div>
+    <div class="mini"><h4>⑦ unique 后没 erase</h4><p>它不改变 size，要 <code>v.erase(it, v.end())</code>。</p></div>
+    <div class="mini"><h4>⑧ 对 set 用 std::lower_bound</h4><p>O(log n) → O(n)。用成员函数 <code>s.lower_bound()</code>。</p></div>
+    <div class="mini"><h4>⑨ 边遍历边插入</h4><p>map/vector 里插入会让迭代器失效，直接 RE。</p></div>
+    <div class="mini"><h4>⑩ 比较器方向搞反</h4><p>priority_queue 的 cmp 和 sort 的 cmp 语义相反。</p></div>
+    <div class="mini"><h4>⑪ vector 扩容丢引用</h4><p>存了 <code>&amp;v[0]</code> 之后又 push，指针可能悬空。</p></div>
+    <div class="mini"><h4>⑫ 多组数据忘清空</h4><p>全局容器每组数据前要重置：<code>s.clear()</code>。</p></div>
+  </div>
+
+  <h3>一段能直接背的模板</h3>
+  <div class="code" data-title="竞赛常用头文件与套路">
+<script type="text/cpp">
+#include <bits/stdc++.h>
+using namespace std;
+typedef long long ll;
+const int INF = 0x3f3f3f3f;
+
+int main() {
+    ios::sync_with_stdio(false);      // 关同步，cin/cout 提速
+    cin.tie(nullptr);
+
+    int n; cin >> n;
+    vector<int> a(n);
+    for (int& x : a) cin >> x;
+
+    // 排序 + 去重 + 二分，一气呵成
+    sort(a.begin(), a.end());
+    a.erase(unique(a.begin(), a.end()), a.end());
+
+    int x; cin >> x;
+    if (binary_search(a.begin(), a.end(), x)) cout << "found\n";
+    cout << upper_bound(a.begin(), a.end(), x)
+          - lower_bound(a.begin(), a.end(), x) << '\n';   // 出现次数
+
+    // 小根堆
+    priority_queue<int, vector<int>, greater<int>> pq;
+
+    // 计数
+    map<int,int> cnt;
+    for (int v : a) cnt[v]++;
+
+    return 0;
+}
+</script>
+  </div>
+
+  <h3>课堂练习</h3>
+  <ol>
+    <li>用 <code>stack</code> 判断一个只含 <code>()[]{}</code> 的字符串是否合法，并输出第一处错误的位置。</li>
+    <li>用 <code>queue</code> 实现 BFS，求网格图从左上角到右下角的最少步数（0 可走，1 是墙）。</li>
+    <li>用 <code>priority_queue</code> 合并 k 个有序数组，输出前 m 小的数。</li>
+    <li>给 n 个数，m 次询问「值在 [L, R] 内有多少个」，用 <code>sort + lower_bound</code> 做到 O((n+m) log n)。</li>
+    <li>用 <code>set</code> 维护一个集合，支持插入、删除、查询 x 的前驱和后继。</li>
+    <li>用 <code>deque</code> 求长度 k 的滑动窗口最大值，要求 O(n)。</li>
+  </ol>
+
+  <div class="tip" style="margin-top:26px">
+    <b>一句话总结</b>：<code>vector</code> 是默认；要 LIFO 用 <code>stack</code>，要 FIFO 用 <code>queue</code>，要动态最值用 <code>priority_queue</code>；要「在不在」用 <code>unordered_*</code>，要「有序 + 前后缀」用 <code>set/map</code>；排序去重二分三件套 <code>sort</code> / <code>unique</code> / <code>lower_bound</code> 永远一起出现。
+  </div>
+</section>
+
+<!-- ========== 11 洛谷练习 ========== -->
+<section class="sec" id="practice" style="--c:#0e90d2">
+  <div class="sec-head"><div class="sec-num">11</div><h2>洛谷练习<em>practice</em></h2></div>
+  <p class="sec-sub">把课件里的模板拿去用 —— 17 道真题，从入门到单调栈 / 单调队列。</p>
+
+  <div class="note" style="--c:#0e90d2">
+    <b>怎么用这一页：</b>先自己写，卡住 30 分钟再看题解。每道题都标了「对应课件哪一节」，写之前回去把那段代码抄一遍，
+    比盯着题解看半小时有用。点击任意一道会在<b>新标签页</b>打开洛谷原题（题号与难度已核对）。
+  </div>
+
+  <h3>栈 · 7 题</h3>
+  <div class="prob-list">
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1739" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1739</span>
+      <span class="pbody"><b>表达式括号匹配</b><span>左括号入栈、右括号比对栈顶，配对即弹出 —— 课件「栈」章节的括号匹配模板</span></span>
+      <em class="plv lv-1">入门</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1044" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1044</span>
+      <span class="pbody"><b>[NOIP 2003 普及组] 栈</b><span>合法出栈序列的计数，本质是卡特兰数，可用 DP 递推</span></span>
+      <em class="plv lv-2">普及−</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1449" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1449</span>
+      <span class="pbody"><b>后缀表达式</b><span>数字入栈，遇到运算符弹两个数算完压回，最后栈顶就是答案</span></span>
+      <em class="plv lv-2">普及−</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1241" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1241</span>
+      <span class="pbody"><b>括号序列</b><span>栈做配对，把没配上的括号按规则补齐，比单纯判断更绕</span></span>
+      <em class="plv lv-2">普及−</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P4387" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P4387</span>
+      <span class="pbody"><b>【深基15.习9】验证栈序列</b><span>按 pushed 压栈，能按 poped 弹出就合法 —— 练「模拟入栈出栈」的手感</span></span>
+      <em class="plv lv-3">普及</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P5788" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P5788</span>
+      <span class="pbody"><b>【模板】单调栈</b><span>下一个更大元素，课件「单调栈」那 12 行代码可以直接交</span></span>
+      <em class="plv lv-3">普及</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1901" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1901</span>
+      <span class="pbody"><b>发射站</b><span>左右各扫一遍单调栈，找「最近的更高站」，单调栈的进阶用法</span></span>
+      <em class="plv lv-3">普及</em>
+      <i class="parr">↗</i>
+    </a>
+  </div>
+
+  <h3>队列 · 7 题</h3>
+  <div class="prob-list">
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1996" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1996</span>
+      <span class="pbody"><b>约瑟夫问题</b><span>queue 模拟报数：前 k−1 个人出队再入队，第 k 个出列 —— 课件「队列」章节的模板</span></span>
+      <em class="plv lv-2">普及−</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1540" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1540</span>
+      <span class="pbody"><b>[NOIP 2010 提高组] 机器翻译</b><span>队列存内存里的单词，配一个标记数组判重，队满从队头淘汰</span></span>
+      <em class="plv lv-2">普及−</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P5661" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P5661</span>
+      <span class="pbody"><b>[CSP-J 2019] 公交换乘</b><span>队列存优惠票，超过 45 分钟从队头淘汰，按时间顺序天然有序</span></span>
+      <em class="plv lv-2">普及−</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1443" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1443</span>
+      <span class="pbody"><b>马的遍历</b><span>BFS 模板题：八个方向扩展，dist 数组初值 −1，第一次访问即最短路</span></span>
+      <em class="plv lv-2">普及−</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1135" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1135</span>
+      <span class="pbody"><b>奇怪的电梯</b><span>把楼层当节点做 BFS，求最少按键次数，注意起点等于终点要输出 0</span></span>
+      <em class="plv lv-3">普及</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1886" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1886</span>
+      <span class="pbody"><b>【模板】单调队列 / 滑动窗口</b><span>课件「deque」章节的滑动窗口最大值代码，改成同时求最大最小即可</span></span>
+      <em class="plv lv-3">普及</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P2058" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P2058</span>
+      <span class="pbody"><b>[NOIP 2016 普及组] 海港</b><span>队列维护 24 小时时间窗，配国籍计数数组，超过窗口就从队头删</span></span>
+      <em class="plv lv-3">普及</em>
+      <i class="parr">↗</i>
+    </a>
+  </div>
+
+  <h3>加餐 · 优先队列 3 题（选做）</h3>
+  <div class="prob-list">
+    <a class="prob" href="https://www.luogu.com.cn/problem/P3378" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P3378</span>
+      <span class="pbody"><b>【模板】堆</b><span>插入 / 取最小 / 删最小，<code>priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt;</code> 三行搞定</span></span>
+      <em class="plv lv-3">普及</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1090" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1090</span>
+      <span class="pbody"><b>[NOIP 2004 提高组] 合并果子</b><span>每次取最小的两堆合并，小根堆贪心，注意用 long long</span></span>
+      <em class="plv lv-3">普及</em>
+      <i class="parr">↗</i>
+    </a>
+    <a class="prob" href="https://www.luogu.com.cn/problem/P1168" target="_blank" rel="noopener noreferrer">
+      <span class="pid">P1168</span>
+      <span class="pbody"><b>中位数</b><span>对顶堆：大根堆放小的一半，小根堆放大的一半，两个堆顶夹出答案</span></span>
+      <em class="plv lv-3">普及</em>
+      <i class="parr">↗</i>
+    </a>
+  </div>
+
+  <div class="tip" style="margin-top:24px">
+    <b>刷题路线建议：</b>P1739 → P1449 → P4387（栈的基本功）→ P1996 → P1540 → P1443（队列与 BFS）→
+    P5788 → P1886（两个模板，必须背下来）→ P1901 → P2058（应用）→ P1090 → P1168（优先队列）。
+    前 6 道能独立写完，说明栈和队列已经入门；两个模板题能默写，单调栈 / 单调队列才算真正掌握。
+  </div>
+
+  <div class="note" style="--c:#0e90d2">
+    <b>关于难度标签：</b><em class="plv lv-1" style="margin:0 2px">入门</em> 会基本语法就能写；
+    <em class="plv lv-2" style="margin:0 2px">普及−</em> 需要想一下但套路明确；
+    <em class="plv lv-3" style="margin:0 2px">普及</em> 是 CSP-J 第二题到第三题的水平，也是本课件的目标线。
+  </div>
+</section>
+
+</div></main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============ 通用工具 ============ */
+  const $  = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+  const sleep = ms => new Promise(res => setTimeout(res, ms));
+  const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+
+  /* ============ 代码高亮 ============ */
+  const KW = new Set(('alignas alignof and auto bool break case catch char class const constexpr continue decltype default delete do double else enum explicit export extern false float for friend goto if inline int long mutable namespace new noexcept nullptr operator private protected public register return short signed sizeof static struct switch template this throw true try typedef typeid typename union unsigned using virtual void volatile wchar_t while').split(' '));
+  const TY = new Set(('string vector stack queue deque priority_queue set multiset map multimap unordered_set unordered_map unordered_multiset pair tuple array list bitset greater less greater_equal less_equal cout cin cerr endl std size_t int64_t uint64_t string_view make_pair tie accumulate max_element min_element reverse sort unique lower_bound upper_bound binary_search equal_range find count insert erase push_back push_front pop_back pop_front emplace emplace_back emplace_front resize reserve assign clear begin end rbegin rend data at swap max_size shrink_to_fit rehash max_load_factor keys values hasher').split(' '));
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlight(src) {
+    const re = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|#\s*[a-zA-Z_]+|\b\d+(?:\.\d+)?\b|[A-Za-z_]\w*/g;
+    let out = '', last = 0, m;
+    while ((m = re.exec(src)) !== null) {
+      out += esc(src.slice(last, m.index));
+      const t = m[0];
+      let cls = '';
+      if (t.slice(0, 2) === '//' || t.slice(0, 2) === '/*') cls = 'tok-com';
+      else if (t[0] === '"' || t[0] === "'") cls = 'tok-str';
+      else if (t[0] === '#') cls = 'tok-pre';
+      else if (/^\d/.test(t)) cls = 'tok-num';
+      else if (KW.has(t)) cls = 'tok-kw';
+      else if (TY.has(t)) cls = 'tok-ty';
+      else if (/^\s*\(/.test(src.slice(m.index + t.length))) cls = 'tok-fn';
+      out += cls ? '<span class="' + cls + '">' + esc(t) + '</span>' : esc(t);
+      last = m.index + t.length;
+    }
+    return out + esc(src.slice(last));
+  }
+
+  function copyText(text, btn) {
+    const ok = () => {
+      const old = btn.textContent;
+      btn.textContent = '已复制';
+      setTimeout(() => { btn.textContent = old; }, 1300);
+    };
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;top:-999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); ok(); } catch (e) { btn.textContent = '复制失败'; }
+      ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  $$('.code').forEach(box => {
+    const src = box.querySelector('script[type="text/cpp"]');
+    if (!src) return;
+    const code = src.textContent.replace(/^\s*\n/, '').replace(/\s+$/, '');
+    const head = document.createElement('div');
+    head.className = 'code-h';
+    const title = document.createElement('span');
+    title.className = 'ttl';
+    title.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+    title.appendChild(document.createTextNode(box.dataset.title || 'C++'));
+    const btn = document.createElement('button');
+    btn.className = 'copy';
+    btn.textContent = '复制';
+    btn.addEventListener('click', () => copyText(code, btn));
+    head.appendChild(title);
+    head.appendChild(btn);
+    const pre = document.createElement('pre');
+    pre.innerHTML = '<code>' + highlight(code) + '</code>';
+    src.remove();
+    box.appendChild(head);
+    box.appendChild(pre);
+  });
+
+  /* ============ 进度条 + 导航高亮 ============ */
+  const pbar = $('#progressBar');
+  const secs = $$('.sec');
+  const links = $$('#nav a');
+  function onScroll() {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    pbar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
+    let cur = secs[0];
+    for (let i = 0; i < secs.length; i++) {
+      if (secs[i].getBoundingClientRect().top <= 140) cur = secs[i];
+    }
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur.id));
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ============ 01 栈 ============ */
+  (function () {
+    const stage = $('#stackStage');
+    if (!stage) return;
+    const ptr   = $('#stackPtr');
+    const sizeEl = $('#stSize');
+    const topEl  = $('#stTop');
+    const logEl  = $('#stLog');
+    const MAX = 7, H = 38, GAP = 5, BASE = 12;
+    let vals = [], els = [];
+
+    const pos = i => BASE + i * (H + GAP);
+
+    function addLog(t, cls) {
+      const d = document.createElement('div');
+      if (cls) d.className = cls;
+      d.textContent = t;
+      logEl.appendChild(d);
+      logEl.scrollTop = logEl.scrollHeight;
+      while (logEl.children.length > 30) logEl.removeChild(logEl.firstChild);
+    }
+
+    function layout() {
+      els.forEach((el, i) => { el.style.bottom = pos(i) + 'px'; });
+      els.forEach((el, i) => el.classList.toggle('peak', i === vals.length - 1));
+      ptr.style.bottom = (vals.length ? pos(vals.length - 1) + H / 2 - 6 : BASE) + 'px';
+      ptr.classList.toggle('on', vals.length > 0);
+      sizeEl.textContent = vals.length;
+      topEl.textContent = vals.length ? vals[vals.length - 1] : '空';
+    }
+
+    function push() {
+      if (vals.length >= MAX) { addLog('演示上限 7 个，先 pop 一些', 'dl'); return; }
+      const v = rnd(10, 99);
+      const el = document.createElement('div');
+      el.className = 's-item drop';
+      el.textContent = v;
+      el.style.bottom = pos(vals.length) + 'px';
+      stage.appendChild(el);
+      els.push(el);
+      vals.push(v);
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('drop')));
+      layout();
+      addLog('push(' + v + ')    size = ' + vals.length, 'hi');
+    }
+
+    function pop() {
+      if (!vals.length) { addLog('空栈 pop → 未定义行为', 'dl'); return; }
+      const el = els.pop();
+      const v = vals.pop();
+      el.classList.add('out');
+      el.classList.remove('peak');
+      setTimeout(() => el.remove(), 450);
+      layout();
+      addLog('pop()  →  弹出 ' + v, 'hi');
+    }
+
+    function top() {
+      if (!vals.length) { addLog('空栈 top → 未定义行为', 'dl'); return; }
+      const el = els[els.length - 1];
+      el.classList.remove('flash');
+      void el.offsetWidth;
+      el.classList.add('flash');
+      addLog('top()  →  ' + vals[vals.length - 1]);
+    }
+
+    function clear() {
+      els.forEach(el => {
+        el.classList.add('out');
+        setTimeout(() => el.remove(), 450);
+      });
+      els = []; vals = [];
+      layout();
+      addLog('清空（赋值一个空栈）', 'dl');
+    }
+
+    $$('[data-sact]').forEach(b => {
+      b.addEventListener('click', () => {
+        const a = b.dataset.sact;
+        if (a === 'push') push();
+        else if (a === 'pop') pop();
+        else if (a === 'top') top();
+        else if (a === 'clear') clear();
+      });
+    });
+
+    push(); push(); push();
+    layout();
+  })();
+
+  /* ============ 02 队列 ============ */
+  (function () {
+    const stage = $('#qStage');
+    if (!stage) return;
+    const ptrBox = $('#qPtrs');
+    const sizeEl = $('#qSize');
+    const frontEl = $('#qFront');
+    const backEl  = $('#qBack');
+    const logEl   = $('#qLog');
+    const W = 54, GAP = 12, START = 28, MAX = 8;
+    let vals = [], els = [];
+
+    const frontPtr = document.createElement('div');
+    frontPtr.className = 'q-ptr';
+    frontPtr.textContent = 'front';
+    const backPtr = document.createElement('div');
+    backPtr.className = 'q-ptr b';
+    backPtr.textContent = 'back';
+    ptrBox.appendChild(frontPtr);
+    ptrBox.appendChild(backPtr);
+
+    const pos = i => START + i * (W + GAP);
+
+    function addLog(t, cls) {
+      const d = document.createElement('div');
+      if (cls) d.className = cls;
+      d.textContent = t;
+      logEl.appendChild(d);
+      logEl.scrollTop = logEl.scrollHeight;
+      while (logEl.children.length > 30) logEl.removeChild(logEl.firstChild);
+    }
+
+    function layout() {
+      els.forEach((el, i) => { el.style.left = pos(i) + 'px'; });
+      const n = vals.length;
+      frontPtr.style.left = (pos(0) + 4) + 'px';
+      backPtr.style.left = (pos(Math.max(0, n - 1)) + (n ? 4 : 10)) + 'px';
+      frontPtr.classList.toggle('dim', n === 0);
+      backPtr.classList.toggle('dim', n === 0);
+      sizeEl.textContent = n;
+      frontEl.textContent = n ? vals[0] : '空';
+      backEl.textContent = n ? vals[n - 1] : '空';
+      els.forEach((el, i) => el.classList.toggle('end', i === n - 1 && n > 1));
+    }
+
+    function push() {
+      if (vals.length >= MAX) { addLog('演示上限 8 个，先 pop', 'dl'); return; }
+      const v = rnd(10, 99);
+      const el = document.createElement('div');
+      el.className = 'q-item in';
+      el.textContent = v;
+      el.style.left = pos(vals.length) + 'px';
+      stage.appendChild(el);
+      els.push(el);
+      vals.push(v);
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('in')));
+      layout();
+      addLog('push(' + v + ')  →  加到队尾', 'hi');
+    }
+
+    function pop() {
+      if (!vals.length) { addLog('空队列 pop → 未定义行为', 'dl'); return; }
+      const el = els.shift();
+      const v = vals.shift();
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 450);
+      layout();
+      addLog('pop()  →  队头 ' + v + ' 出队', 'hi');
+    }
+
+    function front() {
+      if (!vals.length) { addLog('空队列 front → UB', 'dl'); return; }
+      const el = els[0];
+      el.classList.remove('ping');
+      void el.offsetWidth;
+      el.style.transform = 'scale(1.16)';
+      setTimeout(() => { el.style.transform = ''; }, 260);
+      addLog('front()  →  ' + vals[0]);
+    }
+
+    function back() {
+      if (!vals.length) { addLog('空队列 back → UB', 'dl'); return; }
+      const el = els[els.length - 1];
+      el.style.transform = 'scale(1.16)';
+      setTimeout(() => { el.style.transform = ''; }, 260);
+      addLog('back()  →  ' + vals[vals.length - 1]);
+    }
+
+    function clear() {
+      els.forEach(el => {
+        el.classList.add('out');
+        setTimeout(() => el.remove(), 450);
+      });
+      els = []; vals = [];
+      layout();
+      addLog('清空队列', 'dl');
+    }
+
+    $$('[data-qact]').forEach(b => {
+      b.addEventListener('click', () => {
+        const a = b.dataset.qact;
+        if (a === 'push') push();
+        else if (a === 'pop') pop();
+        else if (a === 'front') front();
+        else if (a === 'back') back();
+        else if (a === 'clear') clear();
+      });
+    });
+
+    push(); push(); push(); push();
+    layout();
+  })();
+
+  /* ============ 03 vector 容量 ============ */
+  (function () {
+    const box = $('#vSlots');
+    if (!box) return;
+    const sizeEl = $('#vSize'), capEl = $('#vCap'), meter = $('#vMeter'), logEl = $('#vLog');
+    let size = 0, cap = 0, cnt = 0;
+
+    function addLog(t, cls) {
+      const d = document.createElement('div');
+      if (cls) d.className = cls;
+      d.textContent = t;
+      logEl.appendChild(d);
+      logEl.scrollTop = logEl.scrollHeight;
+      while (logEl.children.length > 30) logEl.removeChild(logEl.firstChild);
+    }
+
+    function ensure(n) {
+      while (box.children.length < n) {
+        const s = document.createElement('div');
+        s.className = 'v-slot new';
+        box.appendChild(s);
+      }
+      while (box.children.length > n) box.removeChild(box.lastChild);
+    }
+
+    function paint() {
+      sizeEl.textContent = size;
+      capEl.textContent = cap;
+      meter.style.width = (cap ? (size / cap) * 100 : 0) + '%';
+    }
+
+    function push() {
+      if (size === cap) {
+        const old = cap;
+        cap = cap ? cap * 2 : 1;
+        ensure(cap);
+        if (old) addLog('容量满（' + old + '）→ 扩容到 ' + cap + '，元素整体搬迁', 'hi');
+        else addLog('首次 push：申请容量 1', 'hi');
+      }
+      const s = box.children[size];
+      s.textContent = ++cnt;
+      s.classList.add('on');
+      size++;
+      paint();
+    }
+
+    function pop() {
+      if (!size) { addLog('空 vector，pop_back 是 UB', 'dl'); return; }
+      size--;
+      const s = box.children[size];
+      s.classList.remove('on');
+      s.textContent = '';
+      paint();
+    }
+
+    function reserve() {
+      if (cap >= 16) { addLog('capacity 已经是 ' + cap + '，reserve(16) 不缩容', 'dl'); return; }
+      const old = cap;
+      cap = 16;
+      ensure(cap);
+      addLog('reserve(16)：容量 ' + old + ' → 16，size 不变', 'hi');
+      paint();
+    }
+
+    function clear() {
+      if (!size) return;
+      for (let i = 0; i < size; i++) {
+        box.children[i].classList.remove('on');
+        box.children[i].textContent = '';
+      }
+      size = 0;
+      paint();
+      addLog('clear()：size = 0，但 capacity 仍为 ' + cap + '（内存没还）', 'dl');
+    }
+
+    $$('[data-vact]').forEach(b => {
+      b.addEventListener('click', () => {
+        const a = b.dataset.vact;
+        if (a === 'push') push();
+        else if (a === 'pop') pop();
+        else if (a === 'reserve') reserve();
+        else if (a === 'clear') clear();
+      });
+    });
+
+    ensure(0);
+    paint();
+    for (let i = 0; i < 3; i++) push();
+  })();
+
+  /* ============ 04 优先队列 / 堆 ============ */
+  (function () {
+    const stage = $('#heapStage');
+    if (!stage) return;
+    const arrEl = $('#heapArr'), sizeEl = $('#hSize'), topEl = $('#hTop'), logEl = $('#hLog');
+    const MAX = 7;
+    let heap = [], nodes = [], busy = false, linkTimer = null;
+
+    function addLog(t, cls) {
+      const d = document.createElement('div');
+      if (cls) d.className = cls;
+      d.textContent = t;
+      logEl.appendChild(d);
+      logEl.scrollTop = logEl.scrollHeight;
+      while (logEl.children.length > 30) logEl.removeChild(logEl.firstChild);
+    }
+
+    function nodePos(i) {
+      const lvl = Math.floor(Math.log2(i + 1));
+      const idx = i - (Math.pow(2, lvl) - 1);
+      const cntL = Math.pow(2, lvl);
+      const w = stage.clientWidth || 640;
+      return { x: (idx + 0.5) * w / cntL, y: 44 + lvl * 78 };
+    }
+
+    function layout() {
+      nodes.forEach((el, i) => {
+        const p = nodePos(i);
+        el.style.left = p.x + 'px';
+        el.style.top = p.y + 'px';
+      });
+      arrEl.innerHTML = '数组表示：<b>[' + (heap.length ? ' ' + heap.join(', ') + ' ' : '') + ']</b>';
+      sizeEl.textContent = heap.length;
+      topEl.textContent = heap.length ? heap[0] : '空';
+    }
+
+    function drawLinks() {
+      $$('.heap-link', stage).forEach(e => e.remove());
+      for (let i = 1; i < heap.length; i++) {
+        const p = (i - 1) >> 1;
+        const a = nodePos(p), b = nodePos(i);
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        const line = document.createElement('div');
+        line.className = 'heap-link';
+        line.style.left = a.x + 'px';
+        line.style.top = a.y + 'px';
+        line.style.width = len + 'px';
+        line.style.transform = 'rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI) + 'deg)';
+        stage.appendChild(line);
+      }
+    }
+
+    function refreshLinks() {
+      $$('.heap-link', stage).forEach(e => e.remove());
+      clearTimeout(linkTimer);
+      linkTimer = setTimeout(drawLinks, 470);
+    }
+
+    function lock(v) {
+      busy = v;
+      $$('[data-hact]').forEach(b => { b.disabled = v; });
+    }
+
+    async function push() {
+      if (busy) return;
+      if (heap.length >= MAX) { addLog('演示上限 7 个节点', 'dl'); return; }
+      lock(true);
+      const v = rnd(10, 99);
+      heap.push(v);
+      const el = document.createElement('div');
+      el.className = 'heap-node new';
+      el.textContent = v;
+      stage.appendChild(el);
+      nodes.push(el);
+      layout();
+      refreshLinks();
+      await sleep(40);
+      el.classList.remove('new');
+      await sleep(420);
+      addLog('push(' + v + ')  →  放到数组末尾，开始上浮', 'hi');
+
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heap[p] >= heap[i]) break;
+        const A = nodes[p], B = nodes[i];
+        A.classList.add('sel'); B.classList.add('sel');
+        addLog('  ' + heap[i] + ' > 父节点 ' + heap[p] + '，交换上浮');
+        const t = heap[p]; heap[p] = heap[i]; heap[i] = t;
+        A.textContent = heap[p];
+        B.textContent = heap[i];
+        nodes[p] = B; nodes[i] = A;
+        layout();
+        refreshLinks();
+        await sleep(560);
+        A.classList.remove('sel'); B.classList.remove('sel');
+        i = p;
+      }
+      addLog('调整完成，堆顶 = ' + heap[0], 'hi');
+      layout();
+      lock(false);
+    }
+
+    async function pop() {
+      if (busy) return;
+      if (!heap.length) { addLog('空堆 pop → UB', 'dl'); return; }
+      lock(true);
+      const topVal = heap[0];
+      nodes[0].classList.add('sel');
+      addLog('pop()  →  取出堆顶 ' + topVal, 'hi');
+      await sleep(460);
+
+      if (heap.length === 1) {
+        const dead = nodes.pop();
+        heap.pop();
+        dead.style.opacity = '0';
+        dead.style.transform = 'scale(.3)';
+        setTimeout(() => dead.remove(), 340);
+      } else {
+        const last = heap.length - 1;
+        const A = nodes[0], B = nodes[last];
+        A.classList.add('sel'); B.classList.add('sel');
+        // 末尾元素搬到根
+        const t = heap[0]; heap[0] = heap[last]; heap[last] = t;
+        A.textContent = heap[0];
+        B.textContent = heap[last];
+        nodes[0] = B; nodes[last] = A;
+        layout();
+        refreshLinks();
+        await sleep(540);
+        A.classList.remove('sel'); B.classList.remove('sel');
+        // 删掉末尾（原堆顶）
+        const dead = nodes.pop();
+        heap.pop();
+        dead.style.opacity = '0';
+        dead.style.transform = 'scale(.3)';
+        setTimeout(() => dead.remove(), 340);
+        layout();
+        refreshLinks();
+        addLog('  末尾元素 ' + heap[0] + ' 补到堆顶，开始下沉');
+        await sleep(200);
+
+        // 下沉
+        let i = 0;
+        while (true) {
+          const l = 2 * i + 1, r = 2 * i + 2;
+          let big = i;
+          if (l < heap.length && heap[l] > heap[big]) big = l;
+          if (r < heap.length && heap[r] > heap[big]) big = r;
+          if (big === i) break;
+          const X = nodes[i], Y = nodes[big];
+          X.classList.add('sel'); Y.classList.add('sel');
+          addLog('  子节点 ' + heap[big] + ' > ' + heap[i] + '，交换下沉');
+          const t2 = heap[i]; heap[i] = heap[big]; heap[big] = t2;
+          X.textContent = heap[i];
+          Y.textContent = heap[big];
+          nodes[i] = Y; nodes[big] = X;
+          layout();
+          refreshLinks();
+          await sleep(560);
+          X.classList.remove('sel'); Y.classList.remove('sel');
+          i = big;
+        }
+      }
+      layout();
+      addLog('调整完成，堆顶 = ' + (heap.length ? heap[0] : '空'), 'hi');
+      lock(false);
+    }
+
+    function clear() {
+      if (busy) return;
+      nodes.forEach(el => {
+        el.style.opacity = '0';
+        el.style.transform = 'scale(.3)';
+        setTimeout(() => el.remove(), 340);
+      });
+      nodes = []; heap = [];
+      $$('.heap-link', stage).forEach(e => e.remove());
+      layout();
+      addLog('清空堆', 'dl');
+    }
+
+    $$('[data-hact]').forEach(b => {
+      b.addEventListener('click', () => {
+        const a = b.dataset.hact;
+        if (a === 'push') push();
+        else if (a === 'pop') pop();
+        else if (a === 'clear') clear();
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      if (!stage.clientWidth) return;
+      layout();
+      clearTimeout(linkTimer);
+      linkTimer = setTimeout(drawLinks, 120);
+    });
+
+    [78, 62, 41, 30].forEach(v => {
+      heap.push(v);
+      const el = document.createElement('div');
+      el.className = 'heap-node';
+      el.textContent = v;
+      stage.appendChild(el);
+      nodes.push(el);
+    });
+    layout();
+    drawLinks();
+  })();
+
+  /* ============ 05 sort 柱状图 ============ */
+  (function () {
+    const box = $('#sortBars');
+    if (!box) return;
+    const logEl = $('#sortLog');
+    let vals = [5, 2, 8, 1, 9, 3, 7, 4];
+    let bars = [], running = false;
+
+    const H = v => v * 16 + 10;
+    const GAP = 44, BW = 36;
+
+    function addLog(t, cls) {
+      const d = document.createElement('div');
+      if (cls) d.className = cls;
+      d.textContent = t;
+      logEl.innerHTML = '';
+      logEl.appendChild(d);
+    }
+
+    function build() {
+      box.innerHTML = '';
+      bars = [];
+      const w = box.clientWidth || 640;
+      const off = Math.max(12, (w - vals.length * GAP) / 2);
+      vals.forEach((v, i) => {
+        const b = document.createElement('div');
+        b.className = 'bar';
+        b.style.left = (off + i * GAP) + 'px';
+        b.style.height = H(v) + 'px';
+        b.textContent = v;
+        box.appendChild(b);
+        bars.push(b);
+      });
+    }
+
+    async function play() {
+      if (running) return;
+      running = true;
+      const a = vals.slice();
+      addLog('开始排序…');
+      for (let i = 1; i < a.length; i++) {
+        let j = i;
+        bars[j].classList.add('sel');
+        await sleep(200);
+        while (j > 0 && a[j - 1] > a[j]) {
+          const t = a[j - 1]; a[j - 1] = a[j]; a[j] = t;
+          bars[j - 1].style.height = H(a[j - 1]) + 'px';
+          bars[j - 1].textContent = a[j - 1];
+          bars[j].style.height = H(a[j]) + 'px';
+          bars[j].textContent = a[j];
+          bars[j - 1].classList.add('sel');
+          await sleep(240);
+          bars[j].classList.remove('sel');
+          j--;
+        }
+        bars[j].classList.remove('sel');
+      }
+      addLog('排序完成：' + a.join(' '), 'hi');
+      running = false;
+    }
+
+    function reset() {
+      if (running) return;
+      build();
+      addLog('已重置');
+    }
+
+    $$('[data-sortact]').forEach(b => {
+      b.addEventListener('click', () => {
+        if (b.dataset.sortact === 'play') play();
+        else reset();
+      });
+    });
+
+    build();
+    window.addEventListener('resize', () => { if (!running) build(); });
+  })();
+
+  /* ============ 06 unique 双指针 ============ */
+  (function () {
+    const box = $('#uniqCells');
+    if (!box) return;
+    const logEl = $('#uniqLog');
+    const ORIG = [1, 1, 2, 3, 3, 3, 5];
+    let cur = [], cells = [], w = 1, r = 1, timer = null, finished = false;
+
+    function addLog(t, cls) {
+      const d = document.createElement('div');
+      if (cls) d.className = cls;
+      d.textContent = t;
+      logEl.innerHTML = '';
+      logEl.appendChild(d);
+    }
+
+    function build() {
+      box.innerHTML = '';
+      cells = [];
+      cur = ORIG.slice();
+      ORIG.forEach((v, i) => {
+        const c = document.createElement('div');
+        c.className = 'cell';
+        c.innerHTML = v + '<span class="ix">' + i + '</span>';
+        box.appendChild(c);
+        cells.push(c);
+      });
+    }
+
+    function paint() {
+      cells.forEach((c, i) => {
+        c.className = 'cell';
+        if (i < w) c.classList.add('write');
+        if (i === r && !finished) c.classList.add('mid');
+        if (i >= w && i < r) c.classList.add('drop');
+      });
+    }
+
+    function step() {
+      if (finished) return;
+      if (r >= ORIG.length) {
+        finished = true;
+        clearInterval(timer); timer = null;
+        paint();
+        cells.forEach((c, i) => { if (i >= w) c.classList.add('drop'); });
+        addLog('结束：新长度 = ' + w + '（后面 ' + (ORIG.length - w) + ' 个位置待 erase）', 'hi');
+        return;
+      }
+      const src = ORIG[r], last = cur[w - 1];
+      if (src !== last) {
+        cur[w] = src;
+        cells[w].textContent = src;
+        cells[w].innerHTML = src + '<span class="ix">' + w + '</span>';
+        cells[w].classList.add('hit');
+        setTimeout(() => cells[w].classList.remove('hit'), 320);
+        addLog('a[' + r + ']=' + src + ' ≠ a[' + (w - 1) + ']=' + last + ' → 写入位置 ' + w);
+        w++;
+      } else {
+        addLog('a[' + r + ']=' + src + ' = a[' + (w - 1) + ']=' + last + ' → 跳过', 'dl');
+      }
+      r++;
+      paint();
+    }
+
+    function reset() {
+      clearInterval(timer); timer = null;
+      w = 1; r = 1; finished = false;
+      build();
+      paint();
+      addLog('序列：' + ORIG.join(' '));
+    }
+
+    $$('[data-uact]').forEach(b => {
+      b.addEventListener('click', () => {
+        const a = b.dataset.uact;
+        if (a === 'step') step();
+        else if (a === 'auto') {
+          if (timer) return;
+          timer = setInterval(() => {
+            step();
+            if (finished) { clearInterval(timer); timer = null; }
+          }, 950);
+        } else reset();
+      });
+    });
+
+    reset();
+  })();
+
+  /* ============ 07 lower_bound / upper_bound ============ */
+  (function () {
+    const box = $('#binCells');
+    if (!box) return;
+    const logEl = $('#binLog'), lbEl = $('#lbRes'), ubEl = $('#ubRes');
+    const A = [1, 3, 3, 3, 5, 7, 9, 11];
+    const X = 3;
+    let cells = [], running = false;
+
+    function addLog(t, cls) {
+      const d = document.createElement('div');
+      if (cls) d.className = cls;
+      d.textContent = t;
+      logEl.appendChild(d);
+      logEl.scrollTop = logEl.scrollHeight;
+      while (logEl.children.length > 40) logEl.removeChild(logEl.firstChild);
+    }
+
+    function build() {
+      box.innerHTML = '';
+      cells = [];
+      A.forEach((v, i) => {
+        const c = document.createElement('div');
+        c.className = 'cell';
+        c.innerHTML = v + '<span class="ix">' + i + '</span>';
+        box.appendChild(c);
+        cells.push(c);
+      });
+      lbEl.textContent = '—';
+      ubEl.textContent = '—';
+    }
+
+    function paint(l, r, m) {
+      cells.forEach((c, i) => {
+        c.className = 'cell';
+        if (i < l || i > r) c.classList.add('dim');
+        else c.classList.add('range');
+      });
+      if (m >= 0 && m < cells.length) cells[m].classList.add('mid');
+    }
+
+    async function play() {
+      if (running) return;
+      running = true;
+      build();
+      logEl.innerHTML = '';
+      addLog('在 [1,3,3,3,5,7,9,11] 中查找 x = 3');
+
+      // lower_bound
+      addLog('— lower_bound：第一个 >= 3 的位置 —', 'hi');
+      let l = 0, r = A.length - 1;
+      while (l <= r) {
+        const m = (l + r) >> 1;
+        paint(l, r, m);
+        addLog('  l=' + l + ' r=' + r + ' mid=' + m + '，a[mid]=' + A[m] +
+               (A[m] < X ? ' < 3 → 往右' : ' >= 3 → 记录并往左'));
+        await sleep(820);
+        if (A[m] < X) l = m + 1;
+        else r = m - 1;
+      }
+      const ansL = l;
+      addLog('→ lower_bound 返回下标 ' + ansL, 'hi');
+
+      // upper_bound
+      addLog('— upper_bound：第一个 > 3 的位置 —', 'hi');
+      l = 0; r = A.length - 1;
+      while (l <= r) {
+        const m = (l + r) >> 1;
+        paint(l, r, m);
+        addLog('  l=' + l + ' r=' + r + ' mid=' + m + '，a[mid]=' + A[m] +
+               (A[m] <= X ? ' <= 3 → 往右' : ' > 3 → 记录并往左'));
+        await sleep(820);
+        if (A[m] <= X) l = m + 1;
+        else r = m - 1;
+      }
+      const ansU = l;
+      addLog('→ upper_bound 返回下标 ' + ansU, 'hi');
+
+      cells.forEach(c => { c.className = 'cell'; });
+      if (ansL < cells.length) cells[ansL].classList.add('lb');
+      if (ansU < cells.length) cells[ansU].classList.add('ub');
+      lbEl.textContent = ansL;
+      ubEl.textContent = ansU;
+      addLog('出现次数 = ' + ansU + ' - ' + ansL + ' = ' + (ansU - ansL) + '（三个 3）', 'hi');
+      running = false;
+    }
+
+    $$('[data-bact]').forEach(b => {
+      b.addEventListener('click', () => {
+        if (b.dataset.bact === 'play') play();
+        else if (!running) { build(); logEl.innerHTML = '<div class="dl">数组已排序：1 3 3 3 5 7 9 11</div>'; }
+      });
+    });
+
+    build();
+  })();
+
+  /* ============ 平滑锚点（补偿固定顶栏） ============ */
+  $$('#nav a').forEach(a => {
+    a.addEventListener('click', e => {
+      const id = a.getAttribute('href');
+      const t = document.querySelector(id);
+      if (!t) return;
+      e.preventDefault();
+      const y = t.getBoundingClientRect().top + window.scrollY - 12;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+      history.replaceState(null, '', id);
+    });
+  });
+
+})();
+</script>
+</body>
+</html>
