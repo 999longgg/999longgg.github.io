@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DFS/BFS</title>
+<meta name="description" content="面向 ICPC / NOIP 的搜索入门讲义：一张可交互的迷宫图对比 DFS 与 BFS，基础模板精讲、记忆化搜索与 P1434 完整题面。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F3F4F0'/%3E%3Crect x='3.5' y='3.5' width='25' height='25' fill='none' stroke='%2316181A' stroke-width='2'/%3E%3Cpath d='M9 9h9v9h6' fill='none' stroke='%231D50C8' stroke-width='3'/%3E%3Crect x='6' y='6' width='6' height='6' fill='%230F8340'/%3E%3Crect x='21' y='21' width='6' height='6' fill='%23C0321F'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@600%3B700&amp;family=Noto+Sans+SC:wght@400%3B700&amp;family=JetBrains+Mono:wght@400%3B500&amp;display=swap">
+<style>
+:root{
+  --paper:#F3F4F0;
+  --surface:#FAFAF7;
+  --ink:#16181A;
+  --ink-2:#525853;
+  --ink-3:#6D736E;
+  --line:#DADCD4;
+  --line-2:#C9CCC3;
+  --blue:#1D50C8;
+  --blue-pale:#A8BEEC;
+  --green:#0F8340;
+  --red:#C0321F;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei","Heiti SC",sans-serif;
+  --serif:"Noto Serif SC","Songti SC","SimSun",serif;
+  --mono:"JetBrains Mono","Cascadia Mono",Consolas,"Courier New",monospace;
+  --lh:23px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:var(--sans);font-size:16.5px;line-height:1.85;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+.pbar{position:fixed;top:0;left:0;right:0;height:2px;background:var(--blue);transform:scaleX(0);transform-origin:0 50%;z-index:9}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 20px}
+@media (min-width:768px){ .wrap{padding:0 44px} }
+
+/* ============ 首屏 ============ */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line-2);padding:clamp(46px,9vh,88px) 0 clamp(150px,20vh,190px)}
+.hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(to right,rgba(29,80,200,.075) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(29,80,200,.075) 1px,transparent 1px);
+  background-size:26px 26px;
+}
+.hero.flash::before{animation:gridFlash .9s ease-out both}
+@keyframes gridFlash{0%{opacity:1}45%{opacity:.62}100%{opacity:1}}
+.hero-line{position:absolute;left:0;right:0;bottom:34px;height:132px;pointer-events:none}
+.hero-line svg{display:block;width:100%;height:100%}
+#heroPath{stroke:var(--blue);stroke-width:2.4;fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:miter}
+#heroTarget{fill:var(--red);opacity:0;transition:opacity .35s ease,transform .35s cubic-bezier(.2,1.4,.3,1);transform-box:fill-box;transform-origin:center;transform:scale(.5)}
+#heroTarget.on{opacity:1;transform:scale(1)}
+.hero-inner{position:relative;z-index:2;opacity:0;transform:translateY(10px);animation:rise .75s cubic-bezier(.2,.7,.2,1) .08s forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+h1{font-family:var(--serif);font-weight:700;font-size:clamp(33px,8.2vw,70px);line-height:1.18;letter-spacing:-.015em;max-width:12em}
+.hero-meta{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);margin-top:18px;letter-spacing:.03em}
+.lede{margin-top:20px;max-width:34em;font-size:clamp(15.5px,2.2vw,17.5px);line-height:1.9;color:#2B302C}
+
+/* ============ 章节 ============ */
+.sec{padding-top:clamp(44px,7.5vh,80px)}
+.sec-head{display:flex;align-items:baseline;gap:13px;border-top:1px solid var(--line-2);padding-top:15px}
+.sec-num{font-family:var(--mono);font-size:12.5px;color:var(--blue);letter-spacing:.05em;flex:none;transform:translateY(-1px)}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(23px,4.3vw,33px);line-height:1.3;letter-spacing:-.005em}
+.body-p{max-width:38em;margin-top:17px;color:#2B302C}
+.body-p + .body-p{margin-top:12px}
+
+/* ============ 迷宫 ============ */
+.maze-card{margin-top:26px;background:var(--surface);border:1px solid var(--line);border-radius:2px}
+.maze-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;padding:13px 16px;border-bottom:1px solid #E4E6DE}
+.maze-name{font-family:var(--mono);font-size:12.5px;letter-spacing:.04em}
+.maze-name em{font-style:normal;color:var(--ink-3);margin-left:10px}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:12.5px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:9px;height:9px;border-radius:1px;display:inline-block}
+.legend .l-start{background:var(--green)}
+.legend .l-end{background:var(--red)}
+.legend .l-path{width:16px;height:2px;border-radius:0;background:var(--blue)}
+.maze-stage{padding:16px 10px 6px;display:flex;justify-content:center}
+#mazeSvg{display:block;width:100%;max-width:640px;height:auto}
+.wall{stroke:var(--ink);stroke-width:2.2;stroke-linecap:square}
+.wall.b{stroke-width:3.3}
+.markers{opacity:0;transition:opacity .45s ease .1s}
+.markers.on{opacity:1}
+.mk-start{fill:var(--green)}
+.mk-end{fill:var(--red)}
+.mk-lb{font-family:var(--mono);font-size:11px;fill:#fff;dominant-baseline:central}
+.cell{fill:rgba(29,80,200,.055)}
+.cell.layer{fill:rgba(29,80,200,.17)}
+.e{stroke:var(--blue-pale);stroke-width:1.6;stroke-linecap:round}
+#pathLine{stroke:var(--blue);stroke-width:3.2;fill:none;stroke-linejoin:miter;stroke-linecap:round}
+#cursor{fill:var(--blue);stroke:#fff;stroke-width:1.4;r:5}
+.dist{font-family:var(--mono);font-size:9.5px;fill:var(--ink-3);dominant-baseline:central}
+@media (max-width:560px){ .dist{font-size:13px} .mk-lb{font-size:14px} }
+.maze-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px 16px}
+.btn{font-family:var(--mono);font-size:15px;letter-spacing:.02em;min-height:46px;min-width:108px;padding:10px 26px;border-radius:2px;cursor:pointer;
+  border:1px solid var(--ink);background:transparent;color:var(--ink);transition:background .15s,color .15s,border-color .15s}
+.btn:hover:not(:disabled){background:var(--ink);color:var(--surface)}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+#btnBfs:enabled{background:var(--blue);border-color:var(--blue);color:#fff}
+#btnBfs:hover:not(:disabled){background:#17429f;border-color:#17429f}
+.btn:disabled{background:#EFF0EB;border-color:var(--line);color:#9AA09A;cursor:not-allowed}
+.btn-reset{font-size:12.5px;min-height:44px;min-width:0;padding:10px 4px;border:0;border-bottom:1px solid var(--blue-pale);border-radius:0;background:none;color:var(--blue);cursor:pointer;font-family:var(--mono)}
+.btn-reset:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.maze-status{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);margin-left:auto;min-height:1.6em}
+@media (max-width:719px){ .maze-status{margin-left:0;flex-basis:100%} }
+.maze-stats{display:flex;flex-wrap:wrap;gap:14px 32px;border-top:1px solid #E4E6DE;padding:15px 16px 16px}
+.maze-stats[hidden]{display:none}
+.stat{min-width:76px}
+.stat-num{display:block;font-family:var(--mono);font-size:21px;line-height:1.2;color:var(--ink)}
+.stat-lb{display:block;font-size:11.5px;color:var(--ink-3);margin-top:2px}
+.maze-concl{flex-basis:100%;font-size:13.5px;line-height:1.75;color:var(--ink-2);max-width:46em;margin-top:2px}
+.maze-note{padding:0 16px 15px;font-size:12.5px;line-height:1.75;color:var(--ink-3)}
+
+/* ============ 概念 ============ */
+.concepts{margin-top:24px;border-top:1px solid var(--line)}
+.concept{padding:19px 0;border-bottom:1px solid #E4E6DE;display:grid;gap:3px 30px}
+@media (min-width:820px){ .concept{grid-template-columns:196px 1fr;align-items:start} }
+.c-name{font-family:var(--serif);font-size:20px;font-weight:600;line-height:1.4}
+.c-en{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-top:2px;letter-spacing:.02em}
+.c-def{max-width:36em;color:#2B302C}
+
+/* ============ 模块精讲 ============ */
+h3{font-family:var(--serif);font-weight:600;font-size:clamp(19px,3vw,23px);line-height:1.4;margin-top:clamp(34px,5vh,52px)}
+h3 .h3-t{font-family:var(--mono);font-style:normal;font-size:11.5px;color:var(--blue);margin-right:10px;letter-spacing:.03em;vertical-align:2px}
+.flow{max-width:620px;margin-top:18px}
+.flow-row{display:grid;grid-template-columns:2.2em 20px 1fr;align-items:center;padding:9px 0}
+.fnum{font-family:var(--mono);font-size:12px;color:var(--ink-3);text-align:right;padding-right:8px}
+.fcell{position:relative;align-self:stretch}
+.fcell .rail{position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--line-2)}
+.fcell .dot{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--blue);border-radius:50%}
+.flow-row:first-child .rail{top:50%}
+.flow-row:last-child .rail{bottom:50%}
+.ftxt{font-size:15.5px;line-height:1.7;color:#2B302C}
+.code{margin-top:22px;background:#FCFCF9;border:1px solid var(--line);border-radius:2px}
+.code-head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:10px 15px;border-bottom:1px solid #E4E6DE;font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+.code-head strong{font-family:var(--mono);font-weight:500;font-size:11.5px;color:var(--ink);letter-spacing:.02em}
+.code-lines{display:grid;grid-template-columns:3.4em 1fr;padding:14px 0;overflow-x:auto}
+.nums{font-family:var(--mono);font-size:13px;color:#AEB3AC;text-align:right;padding-right:14px;user-select:none}
+.nums span{display:block;line-height:var(--lh)}
+pre.code-pre{font-family:var(--mono);font-size:13px;line-height:var(--lh);white-space:pre;tab-size:4;padding-right:18px;margin:0}
+.k{color:var(--blue)}
+.n{color:var(--red)}
+.t{color:var(--green)}
+.mnote{margin-top:14px;max-width:40em;font-size:13.5px;line-height:1.8;color:var(--ink-2);padding-left:14px;border-left:2px solid var(--blue-pale)}
+
+/* ============ 记忆化 / 题面 ============ */
+.problem{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:2px;padding:20px 18px}
+@media (min-width:768px){ .problem{padding:24px 26px} }
+.prob-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.prob-id{font-family:var(--mono);font-size:12.5px;color:var(--blue)}
+h4{font-family:var(--serif);font-size:clamp(19px,3vw,22px);font-weight:600;line-height:1.35}
+.prob-link{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--blue);text-decoration:none;border-bottom:1px solid var(--blue-pale);padding:10px 0 3px;min-height:40px;display:inline-block}
+.prob-link:hover{color:#17429f}
+.prob-meta{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin-top:5px}
+h5{font-size:13.5px;font-weight:700;color:var(--ink);margin:22px 0 6px;letter-spacing:.02em}
+h5::after{content:"";display:block;width:100%;height:1px;background:#E4E6DE;margin-top:7px}
+.prob-p{font-size:15px;line-height:1.9;max-width:40em;color:#2B302C}
+.sample{font-family:var(--mono);font-size:12.5px;line-height:1.7;background:var(--paper);border-left:2px solid var(--line-2);padding:11px 14px;margin-top:10px;white-space:pre;overflow-x:auto;color:#2B302C}
+.io{display:grid;gap:16px;margin-top:4px}
+@media (min-width:700px){ .io{grid-template-columns:1fr 1fr} }
+.io-lb{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin-top:12px}
+
+/* ============ 清单 / 题目 ============ */
+.klist{margin-top:24px;display:grid;gap:26px 34px}
+@media (min-width:820px){ .klist{grid-template-columns:repeat(3,1fr)} }
+.kgroup .kname{font-size:13px;color:var(--ink-2);padding-bottom:8px;border-bottom:1px solid var(--line-2);letter-spacing:.02em}
+.kgroup ul{list-style:none;margin-top:10px}
+.kgroup li{position:relative;padding-left:15px;font-size:14.5px;line-height:1.8;color:#2B302C}
+.kgroup li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;background:var(--blue);opacity:.5}
+.probs{margin-top:16px}
+.prob-row{display:grid;gap:4px;padding:16px 0;border-bottom:1px solid #E4E6DE}
+@media (min-width:768px){ .prob-row{grid-template-columns:92px 1fr auto;align-items:baseline;gap:18px} }
+.pr-id{font-family:var(--mono);font-size:12.5px;color:var(--blue)}
+.pr-title{font-size:15.5px;color:var(--ink)}
+.pr-tag{justify-self:start;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);border:1px solid var(--line-2);padding:3px 9px;border-radius:2px;white-space:nowrap}
+.foot{margin-top:clamp(50px,8vh,92px);border-top:1px solid var(--line-2);padding:18px 0 60px;font-size:12.5px;line-height:1.85;color:var(--ink-3);max-width:52em}
+
+/* ============ 低动效 ============ */
+@media (prefers-reduced-motion: reduce){
+  .hero-inner{animation:none;opacity:1;transform:none}
+  .hero.flash::before{animation:none}
+  .markers{transition:none}
+  #heroTarget{transition:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="pbar" id="pbar"></div>
+
+<header class="hero" id="top">
+  <div class="hero-line" aria-hidden="true">
+    <svg viewBox="0 0 1000 132" preserveAspectRatio="none">
+      <path id="heroPath" d="M0 96 H70 V64 H140 V96 H210 V64 H280 V96 H350 V64 H420 V96 H490 V64 H560 V96 H630 V64 H700 V96 H770 V64 H840 V96 H910 V64 H966"/>
+      <rect id="heroTarget" x="959" y="37" width="14" height="14" vector-effect="non-scaling-stroke"/>
+    </svg>
+  </div>
+  <div class="wrap">
+    <div class="hero-inner">
+      <h1>DFS/BFS</h1>
+      <p class="lede">dfs 与 bfs 是算法思路部分的开始，也是由计算机的算力本能直接长出来的、最浅显的一类算法：不谈技巧，只把所有可能的状态都试一遍，直到试出答案。</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section class="sec" id="s01">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">01</span><h2>从网格开始</h2></div>
+    <p class="body-p">网格题是搜索最经典的载体——迷宫、棋盘、地图。状态就是一个格子，走一步就是一次状态转移，边界与合法性全都画在图上，不需要先抽象成别的东西。</p>
+
+    <div class="maze-card">
+      <div class="maze-head">
+        <div class="maze-name">迷宫<em>12 × 8 格</em></div>
+        <div class="legend">
+          <span><i class="l-start"></i>起点</span>
+          <span><i class="l-end"></i>终点</span>
+          <span><i class="l-path"></i>走过的路</span>
+        </div>
+      </div>
+
+      <div class="maze-stage">
+        <svg id="mazeSvg" viewBox="-6 -6 588 396" role="img" aria-label="12 乘 8 的迷宫，左上角为绿色起点，右下角为红色终点">
+          <g id="gCells"></g>
+          <g id="gEdges"></g>
+          <g id="gPath"><path id="pathLine" d=""></path></g>
+          <g id="gW"></g>
+          <circle id="cursor" cx="-99" cy="-99" r="5"></circle>
+          <g class="markers" id="markers">
+            <rect class="mk-start" x="13" y="13" width="22" height="22" rx="2"></rect>
+            <text class="mk-lb" x="24" y="24" text-anchor="middle">S</text>
+            <rect class="mk-end" x="541" y="349" width="22" height="22" rx="2"></rect>
+            <text class="mk-lb" x="552" y="360" text-anchor="middle">E</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="maze-controls">
+        <button class="btn" id="btnDfs" type="button">dfs</button>
+        <button class="btn" id="btnBfs" type="button">bfs</button>
+        <button class="btn btn-reset" id="btnReset" type="button" hidden>重新演示</button>
+        <div class="maze-status" id="mazeStatus" role="status" aria-live="polite">按 dfs 或 bfs 开始</div>
+      </div>
+
+      <div class="maze-stats" id="mazeStats" hidden>
+        <div class="stat"><span class="stat-num" id="stA">—</span><span class="stat-lb" id="stLa">访问格数</span></div>
+        <div class="stat"><span class="stat-num" id="stB">—</span><span class="stat-lb" id="stLb">走动段数</span></div>
+        <div class="stat"><span class="stat-num" id="stC">—</span><span class="stat-lb" id="stLc">找到的路径（格）</span></div>
+        <p class="maze-concl" id="mazeConcl"></p>
+      </div>
+
+      <p class="maze-note">两个按钮只会生效一次：任意一个开始演示后，两个按钮同时锁定，直到地图重置，保证这段过程不会被打断。想再看另一种，等它走完点「重新演示」。</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s02">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">02</span><h2>三个概念</h2></div>
+
+    <div class="concepts">
+      <div class="concept">
+        <div class="c-key"><span class="c-name">搜索</span><span class="c-en">Search</span></div>
+        <p class="c-def">在所有合法状态空间里，枚举、遍历状态，寻找满足条件的解。</p>
+      </div>
+      <div class="concept">
+        <div class="c-key"><span class="c-name">深度优先搜索</span><span class="c-en">DFS · Depth First Search</span></div>
+        <p class="c-def">优先往深处走，递归实现为主。</p>
+      </div>
+      <div class="concept">
+        <div class="c-key"><span class="c-name">广度优先搜索</span><span class="c-en">BFS · Breadth First Search</span></div>
+        <p class="c-def">优先遍历离起点更近的状态，队列实现。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s03">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">03</span><h2>重点模块精讲</h2></div>
+
+    <h3><span class="h3-t">3.1</span>基础 DFS</h3>
+    <div class="flow">
+      <div class="flow-row"><span class="fnum">1</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt">当前状态标记已访问</span></div>
+      <div class="flow-row"><span class="fnum">2</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt">遍历所有下一步可行状态</span></div>
+      <div class="flow-row"><span class="fnum">3</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt">递归进入下一个状态</span></div>
+      <div class="flow-row"><span class="fnum">4</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt">递归返回后，撤销标记（回溯），尝试别的分支</span></div>
+    </div>
+
+    <div class="code">
+      <div class="code-head"><strong>基础 DFS</strong><span>C++ · 递归 · 四方向</span></div>
+      <div class="code-lines">
+        <div class="nums" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div>
+<pre class="code-pre"><code id="dfsCode"><span class="k">void</span> dfs(<span class="k">int</span> x,<span class="k">int</span> y){
+    vis[x][y]=<span class="k">true</span>;
+    <span class="k">for</span>(<span class="k">int</span> i=<span class="n">0</span>;i&lt;<span class="n">4</span>;i++){
+        <span class="k">int</span> nx=x+dx[i], ny=y+dy[i];
+        <span class="k">if</span>(check(nx,ny) &amp;&amp; !vis[nx][ny]){
+            dfs(nx,ny);
+        }
+    }
+}</code></pre>
+      </div>
+    </div>
+    <h3><span class="h3-t">3.2</span>基础 BFS</h3>
+    <div class="flow">
+      <div class="flow-row"><span class="fnum">1</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt">起点入队，标记距离、标记访问</span></div>
+      <div class="flow-row"><span class="fnum">2</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt">队首取出当前状态</span></div>
+      <div class="flow-row"><span class="fnum">3</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt">扩展所有邻接合法状态</span></div>
+      <div class="flow-row"><span class="fnum">4</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt">未访问过的状态打上距离标记，入队</span></div>
+    </div>
+
+    <div class="code">
+      <div class="code-head"><strong>基础 BFS</strong><span>C++ · 队列 · 四方向</span></div>
+      <div class="code-lines">
+        <div class="nums" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span></div>
+<pre class="code-pre"><code id="bfsCode"><span class="t">queue</span>&lt;<span class="t">Node</span>&gt; q;
+q.push({sx,sy});
+dis[sx][sy]=<span class="n">0</span>;
+vis[sx][sy]=<span class="k">true</span>;
+<span class="k">while</span>(!q.empty()){
+    <span class="k">auto</span> u=q.front();
+    q.pop();
+    <span class="k">for</span>(<span class="k">int</span> i=<span class="n">0</span>;i&lt;<span class="n">4</span>;i++){
+        <span class="k">int</span> nx=u.x+dx[i], ny=u.y+dy[i];
+        <span class="k">if</span>(check(nx,ny) &amp;&amp; !vis[nx][ny]){
+            vis[nx][ny]=<span class="k">true</span>;
+            dis[nx][ny]=dis[u.x][u.y]+<span class="n">1</span>;
+            q.push({nx,ny});
+        }
+    }
+}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="s04">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">04</span><h2>记忆化搜索</h2></div>
+    <p class="body-p">记忆化搜索的本质，是在一个点的状态（如最优解）确定时，保存它的状态，并让这个点下次被读到的时候避免再次搜索，从而降低时间复杂度的算法。</p>
+
+    <article class="problem">
+      <div class="prob-head">
+        <span class="prob-id">P1434</span>
+        <h4>[SHOI2002] 滑雪</h4>
+        <a class="prob-link" href="https://www.luogu.com.cn/problem/P1434" target="_blank" rel="noopener noreferrer">在洛谷打开</a>
+      </div>
+      <p class="prob-meta">难度 普及　·　时间限制 1.00s　·　内存限制 125.00MB</p>
+
+      <h5>题目描述</h5>
+      <p class="prob-p">Michael 喜欢滑雪。这并不奇怪，因为滑雪的确很刺激。可是为了获得速度，滑的区域必须向下倾斜，而且当你滑到坡底，你不得不再次走上坡或者等待升降机来载你。Michael 想知道在一个区域中最长的滑坡。区域由一个二维数组给出。数组的每个数字代表点的高度。下面是一个例子：</p>
+<pre class="sample">1 2 3 4 5
+16 17 18 19 6
+15 24 25 20 7
+14 23 22 21 8
+13 12 11 10 9</pre>
+      <p class="prob-p">一个人可以从某个点滑向上下左右相邻四个点之一，当且仅当高度会减小。在上面的例子中，一条可行的滑坡为 24−17−16−1（从 24 开始，在 1 结束）。当然 25−24−23−…−3−2−1 更长。事实上，这是最长的一条。</p>
+
+      <h5>输入格式</h5>
+      <p class="prob-p">输入的第一行为表示区域的二维数组的行数 R 和列数 C。下面是 R 行，每行有 C 个数，代表高度（两个数字之间用 1 个空格间隔）。</p>
+
+      <h5>输出格式</h5>
+      <p class="prob-p">输出区域中最长滑坡的长度。</p>
+
+      <h5>输入输出样例</h5>
+      <div class="io">
+        <div>
+          <div class="io-lb">输入 #1</div>
+<pre class="sample">5 5
+1 2 3 4 5
+16 17 18 19 6
+15 24 25 20 7
+14 23 22 21 8
+13 12 11 10 9</pre>
+        </div>
+        <div>
+          <div class="io-lb">输出 #1</div>
+<pre class="sample">25</pre>
+        </div>
+      </div>
+
+      <h5>说明 / 提示</h5>
+      <p class="prob-p">对于 100% 的数据，1 ≤ R, C ≤ 100。对于任意输入的高度 h，满足 0 ≤ h ≤ 10000，且 h 是整数。</p>
+    </article>
+  </div>
+</section>
+
+<section class="sec" id="s05">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">05</span><h2>知识点清单</h2></div>
+
+    <div class="klist">
+      <div class="kgroup">
+        <div class="kname">深度优先 · DFS</div>
+        <ul>
+          <li>基础 DFS</li>
+          <li>记忆化搜索</li>
+          <li>剪枝</li>
+          <li>迭代加深</li>
+          <li>双向 DFS（折半搜索 meet-in-the-middle，大空间枚举）</li>
+          <li>DFS 序、时间戳</li>
+          <li>欧拉序、回溯树上统计</li>
+        </ul>
+      </div>
+      <div class="kgroup">
+        <div class="kname">广度优先 · BFS</div>
+        <ul>
+          <li>基础 BFS</li>
+          <li>多源 BFS</li>
+          <li>01-BFS</li>
+          <li>双向 BFS（起点终点同时搜索，缩小状态空间）</li>
+          <li>分层 BFS、状态 BFS</li>
+          <li>BFS 求连通性、二分 + BFS（判定类问题）</li>
+        </ul>
+      </div>
+      <div class="kgroup">
+        <div class="kname">进阶与交叉</div>
+        <ul>
+          <li>A* 启发式搜索</li>
+          <li>IDA*（迭代加深 + 估价函数）</li>
+          <li>优先队列 BFS（Dijkstra，本质是带权搜索）</li>
+          <li>搜索与状压 DP 结合</li>
+          <li>搜索判环、搜索求方案数</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 滚动进度 ---------- */
+  var pbar = document.getElementById("pbar");
+  function onScroll(){
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - doc.clientHeight;
+    var p = max > 0 ? doc.scrollTop / max : 0;
+    pbar.style.transform = "scaleX(" + Math.min(1, Math.max(0, p)) + ")";
+  }
+  window.addEventListener("scroll", onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- 首屏那条路径 ---------- */
+  var heroPath = document.getElementById("heroPath");
+  var heroTarget = document.getElementById("heroTarget");
+  var hero = document.getElementById("top");
+
+  if(reduce){
+    heroTarget.classList.add("on");
+  } else {
+    var L = heroPath.getTotalLength();
+    heroPath.style.strokeDasharray = L + "px";
+    heroPath.style.strokeDashoffset = L + "px";
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        heroPath.style.transition = "stroke-dashoffset 2.4s cubic-bezier(.33,.72,.24,1)";
+        heroPath.style.strokeDashoffset = "0px";
+        setTimeout(function(){
+          heroTarget.classList.add("on");
+          hero.classList.add("flash");
+        }, 2430);
+      });
+    });
+  }
+
+  /* ---------- 迷宫 ---------- */
+  var W = 12, H = 8, CELL = 48;
+  var V  = ["1010001001001","1001110010101","1011100000111","1101100000101","1011010010011","1011011001101","1100100100101","1000100001001"];
+  var HH = ["111111111111","100000100010","010001111001","101000111000","010010000110","010000100100","000010011011","011001110010","111111111111"];
+  var SX = 0, SY = 0, EX = W - 1, EY = H - 1;
+
+  var NS = "http://www.w3.org/2000/svg";
+  var gW = document.getElementById("gW");
+  var gCells = document.getElementById("gCells");
+  var gEdges = document.getElementById("gEdges");
+  var pathLine = document.getElementById("pathLine");
+  var cursor = document.getElementById("cursor");
+  var markers = document.getElementById("markers");
+  var btnDfs = document.getElementById("btnDfs");
+  var btnBfs = document.getElementById("btnBfs");
+  var btnReset = document.getElementById("btnReset");
+  var statusEl = document.getElementById("mazeStatus");
+  var statsEl = document.getElementById("mazeStats");
+  var stA = document.getElementById("stA"), stLa = document.getElementById("stLa");
+  var stB = document.getElementById("stB"), stLb = document.getElementById("stLb");
+  var stC = document.getElementById("stC"), stLc = document.getElementById("stLc");
+  var concl = document.getElementById("mazeConcl");
+
+  function mk(tag, attrs, parent){
+    var e = document.createElementNS(NS, tag);
+    for(var k in attrs){ e.setAttribute(k, attrs[k]); }
+    if(parent){ parent.appendChild(e); }
+    return e;
+  }
+  function cx(x){ return x * CELL + CELL / 2; }
+  function cy(y){ return y * CELL + CELL / 2; }
+  function key(x, y){ return y * W + x; }
+
+  function neighbors(x, y){
+    var out = [];
+    if(V[y].charAt(x) === "0") out.push([x - 1, y]);
+    if(V[y].charAt(x + 1) === "0") out.push([x + 1, y]);
+    if(HH[y].charAt(x) === "0") out.push([x, y - 1]);
+    if(HH[y + 1].charAt(x) === "0") out.push([x, y + 1]);
+    return out;
+  }
+
+  /* 墙体 */
+  var wallEls = [];
+  for(var wy = 0; wy < H; wy++){
+    for(var wx = 0; wx <= W; wx++){
+      if(V[wy].charAt(wx) === "1"){
+        var b = (wx === 0 || wx === W);
+        wallEls.push(mk("line", {
+          x1: wx * CELL, y1: wy * CELL, x2: wx * CELL, y2: (wy + 1) * CELL,
+          "class": "wall" + (b ? " b" : ""),
+          style: "stroke-dasharray:" + CELL + "px;stroke-dashoffset:" + CELL + "px"
+        }, gW));
+      }
+    }
+  }
+  for(var hy = 0; hy <= H; hy++){
+    for(var hx = 0; hx < W; hx++){
+      if(HH[hy].charAt(hx) === "1"){
+        var b2 = (hy === 0 || hy === H);
+        wallEls.push(mk("line", {
+          x1: hx * CELL, y1: hy * CELL, x2: (hx + 1) * CELL, y2: hy * CELL,
+          "class": "wall" + (b2 ? " b" : ""),
+          style: "stroke-dasharray:" + CELL + "px;stroke-dashoffset:" + CELL + "px"
+        }, gW));
+      }
+    }
+  }
+
+  var revealed = false;
+  function revealMaze(){
+    if(revealed) return;
+    revealed = true;
+    if(reduce){
+      for(var i = 0; i < wallEls.length; i++){ wallEls[i].style.strokeDashoffset = "0px"; }
+      markers.classList.add("on");
+      return;
+    }
+    for(var j = 0; j < wallEls.length; j++){
+      var ln = wallEls[j];
+      var x0 = parseFloat(ln.getAttribute("x1"));
+      var y0 = parseFloat(ln.getAttribute("y1"));
+      ln.style.transition = "stroke-dashoffset .42s ease-out";
+      ln.style.transitionDelay = ((x0 / (W * CELL)) * 0.5 + (y0 / (H * CELL)) * 0.12).toFixed(3) + "s";
+      ln.style.strokeDashoffset = "0px";
+    }
+    setTimeout(function(){ markers.classList.add("on"); }, 720);
+  }
+  if("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      for(var i = 0; i < entries.length; i++){
+        if(entries[i].isIntersecting){ revealMaze(); io.disconnect(); break; }
+      }
+    }, {threshold: 0.28});
+    io.observe(document.getElementById("mazeSvg"));
+  } else {
+    revealMaze();
+  }
+
+  /* 动态图层 */
+  var cellRects = new Map();
+  var layerSet = new Set();
+
+  function paintCell(x, y){
+    var k = key(x, y);
+    if(cellRects.has(k)) return cellRects.get(k);
+    var r = mk("rect", {x: x * CELL + 4, y: y * CELL + 4, width: CELL - 8, height: CELL - 8, rx: 3, "class": "cell"}, gCells);
+    cellRects.set(k, r);
+    return r;
+  }
+  function markLayer(x, y){
+    var r = paintCell(x, y);
+    layerSet.add(key(x, y));
+    r.classList.add("layer");
+  }
+  function clearLayers(){
+    layerSet.forEach(function(k){
+      var r = cellRects.get(k);
+      if(r) r.classList.remove("layer");
+    });
+    layerSet.clear();
+  }
+  function addEdge(a, b){
+    mk("line", {x1: cx(a[0]), y1: cy(a[1]), x2: cx(b[0]), y2: cy(b[1]), "class": "e"}, gEdges);
+  }
+  function setPath(cells){
+    if(!cells || !cells.length){ pathLine.setAttribute("d", ""); return; }
+    var d = "M" + cx(cells[0][0]) + " " + cy(cells[0][1]);
+    for(var i = 1; i < cells.length; i++){
+      d += " L" + cx(cells[i][0]) + " " + cy(cells[i][1]);
+    }
+    pathLine.setAttribute("d", d);
+  }
+  function moveCursor(p){
+    cursor.setAttribute("cx", cx(p[0]));
+    cursor.setAttribute("cy", cy(p[1]));
+  }
+  function hideCursor(){
+    cursor.setAttribute("cx", "-99");
+    cursor.setAttribute("cy", "-99");
+  }
+
+  /* 轨迹：DFS */
+  function dfsTrace(){
+    var out = [];
+    var vis = new Set([key(SX, SY)]);
+    var stack = [[SX, SY]];
+    var guard = 0;
+    var snap = function(){ return stack.map(function(p){ return [p[0], p[1]]; }); };
+
+    out.push({kind: "start", stack: snap(), visited: 1});
+    while(stack.length && guard++ < 3000){
+      var top = stack[stack.length - 1];
+      if(top[0] === EX && top[1] === EY) break;
+      var next = null;
+      var nb = neighbors(top[0], top[1]);
+      for(var i = 0; i < nb.length; i++){
+        if(!vis.has(key(nb[i][0], nb[i][1]))){ next = nb[i]; break; }
+      }
+      if(!next){
+        stack.pop();
+        if(stack.length){
+          var p = stack[stack.length - 1];
+          out.push({kind: "back", from: top, to: [p[0], p[1]], stack: snap(), visited: vis.size});
+        }
+        continue;
+      }
+      vis.add(key(next[0], next[1]));
+      stack.push(next);
+      out.push({kind: "go", from: top, to: [next[0], next[1]], stack: snap(), visited: vis.size});
+    }
+    out.push({kind: "done", stack: snap(), visited: vis.size});
+    return out;
+  }
+
+  /* 轨迹：BFS */
+  var parentMap = new Map();
+  function bfsTrace(){
+    var out = [];
+    var q = [[SX, SY]];
+    var vis = new Set([key(SX, SY)]);
+    var dis = new Map([[key(SX, SY), 0]]);
+    parentMap = new Map();
+
+    out.push({kind: "start", visited: 1, depth: 0});
+    while(q.length){
+      var u = q.shift();
+      var d = dis.get(key(u[0], u[1]));
+      var added = [];
+      var nbs = neighbors(u[0], u[1]);
+      for(var i = 0; i < nbs.length; i++){
+        var n = nbs[i];
+        var k = key(n[0], n[1]);
+        if(!vis.has(k)){
+          vis.add(k);
+          dis.set(k, d + 1);
+          parentMap.set(k, key(u[0], u[1]));
+          q.push(n);
+          added.push(n);
+        }
+      }
+      out.push({kind: "expand", cell: [u[0], u[1]], added: added, depth: d, visited: vis.size});
+    }
+    out.push({kind: "done", visited: vis.size});
+    return out;
+  }
+
+  /* 状态 */
+  var mode = null, steps = [], idx = 0, raf = null, acc = 0, prevT = 0;
+  var busy = false, visitedN = 0, movesN = 0, lastDepth = -1;
+  var INTERVAL = 55;
+
+  function apply(step){
+    if(step.kind === "start"){
+      paintCell(SX, SY);
+      moveCursor([SX, SY]);
+      if(mode === "dfs"){ setPath(step.stack); }
+      else { markLayer(SX, SY); lastDepth = 0; }
+      return;
+    }
+    if(step.kind === "go" || step.kind === "back"){
+      if(step.kind === "go") addEdge(step.from, step.to);
+      movesN++;
+      setPath(step.stack);
+      moveCursor(step.to);
+      visitedN = step.visited;
+      statusEl.textContent = "深度 " + step.stack.length + "　·　已访问 " + step.visited + " 格";
+      return;
+    }
+    if(step.kind === "expand"){
+      if(step.depth !== lastDepth){ clearLayers(); lastDepth = step.depth; }
+      paintCell(step.cell[0], step.cell[1]);
+      markLayer(step.cell[0], step.cell[1]);
+      for(var i = 0; i < step.added.length; i++){
+        var n = step.added[i];
+        addEdge(step.cell, n);
+        paintCell(n[0], n[1]);
+        markLayer(n[0], n[1]);
+        var t = mk("text", {x: n[0] * CELL + 9, y: n[1] * CELL + 12, "class": "dist"}, gCells);
+        t.textContent = String(step.depth + 1);
+      }
+      moveCursor(step.cell);
+      visitedN = step.visited;
+      statusEl.textContent = "第 " + step.depth + " 层　·　已访问 " + step.visited + " 格";
+      return;
+    }
+    if(step.kind === "done"){ finish(step); }
+  }
+
+  function finish(step){
+    busy = false;
+    raf = null;
+    btnReset.hidden = false;
+    statsEl.hidden = false;
+    stLa.textContent = "访问格数";
+    stA.textContent = String(step.visited);
+
+    if(mode === "dfs"){
+      var stack = step.stack || [];
+      setPath(stack);
+      if(stack.length) moveCursor(stack[stack.length - 1]);
+      stLb.textContent = "走动段数";
+      stB.textContent = String(movesN);
+      stLc.textContent = "找到的路径（步）";
+      stC.textContent = String(Math.max(0, stack.length - 1));
+      concl.textContent = "一路往深里走，撞到死角才退回上一个岔口。它先摸到的那条路，不一定是最短的一条。";
+      statusEl.textContent = "dfs 完成　·　路径 " + Math.max(0, stack.length - 1) + " 步";
+    } else {
+      var k = key(EX, EY), path = [];
+      while(typeof k === "number"){
+        path.push([k % W, Math.floor(k / W)]);
+        k = parentMap.get(k);
+      }
+      path.reverse();
+      setPath(path);
+      moveCursor([EX, EY]);
+      stLb.textContent = "最远层数";
+      stB.textContent = String(lastDepth < 0 ? 0 : lastDepth);
+      stLc.textContent = "最短路径（步）";
+      stC.textContent = String(Math.max(0, path.length - 1));
+      concl.textContent = "按距离一圈一圈往外扩。第一次碰到终点时，那条路就已经是最短的一条。";
+      statusEl.textContent = "bfs 完成　·　最短路径 " + Math.max(0, path.length - 1) + " 步";
+    }
+  }
+
+  function tick(t){
+    if(!prevT){ prevT = t; raf = requestAnimationFrame(tick); return; }
+    var dt = t - prevT;
+    prevT = t;
+    if(dt > 240) dt = 240;
+    acc += dt;
+    while(acc >= INTERVAL && idx < steps.length){
+      acc -= INTERVAL;
+      apply(steps[idx]);
+      idx++;
+    }
+    if(idx < steps.length){ raf = requestAnimationFrame(tick); }
+    else { raf = null; }
+  }
+
+  function start(m){
+    if(busy) return;
+    busy = true;
+    mode = m;
+    btnDfs.disabled = true;
+    btnBfs.disabled = true;
+    visitedN = 0;
+    movesN = 0;
+    lastDepth = -1;
+    clearLayers();
+    parentMap = new Map();
+    statusEl.textContent = (m === "dfs") ? "dfs：一路往深走……" : "bfs：一圈一圈往外扩……";
+    steps = (m === "dfs") ? dfsTrace() : bfsTrace();
+    idx = 0;
+    if(reduce){
+      while(idx < steps.length){ apply(steps[idx]); idx++; }
+      return;
+    }
+    prevT = 0;
+    acc = 0;
+    raf = requestAnimationFrame(tick);
+  }
+
+  function reset(){
+    if(busy) return;
+    if(raf){ cancelAnimationFrame(raf); raf = null; }
+    steps = []; idx = 0; acc = 0; prevT = 0; mode = null;
+    while(gCells.firstChild){ gCells.removeChild(gCells.firstChild); }
+    while(gEdges.firstChild){ gEdges.removeChild(gEdges.firstChild); }
+    cellRects.clear();
+    layerSet.clear();
+    setPath([]);
+    hideCursor();
+    visitedN = 0; movesN = 0; lastDepth = -1;
+    parentMap = new Map();
+    btnDfs.disabled = false;
+    btnBfs.disabled = false;
+    btnReset.hidden = true;
+    statsEl.hidden = true;
+    concl.textContent = "";
+    statusEl.textContent = "按 dfs 或 bfs 开始";
+  }
+
+  btnDfs.addEventListener("click", function(){ start("dfs"); });
+  btnBfs.addEventListener("click", function(){ start("bfs"); });
+  btnReset.addEventListener("click", reset);
+})();
+</script>
+
+</body>
+</html>

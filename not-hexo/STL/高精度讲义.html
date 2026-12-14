@@ -1,0 +1,3201 @@
+<!DOCTYPE html>
+<html class="transparentSkybridgeBackground desktopSkybridge light" data-theme="light" lang="zh-CN" style="color-scheme: light; --safe-area-inset-top: 0px; --safe-area-inset-bottom: 0px; --safe-area-inset-left: 0px; --safe-area-inset-right: 0px;"><head><style>@layer sandbox-defaults{html,body,#root{margin:0;padding:0}}#factEquation{overflow-wrap:anywhere;font-family:var(--mono);padding:10px 12px;border-left:3px solid var(--blue);background:var(--blue-pale)}
+.fact-item.current{outline:2px solid var(--blue);outline-offset:-2px}
+.slider-row{flex-wrap:wrap}.fact-item{min-width:0}.slider-row button:disabled{opacity:.45}
+</style><style>@layer sandbox-defaults{html,body,#root{margin:0;padding:0}}</style><style>@layer sandbox-defaults{html,body,#root{margin:0;padding:0}}.tip-benefits{margin:0;padding-inline-start:1.6em;list-style:decimal}.tip-benefits li{font:inherit}.tip-benefits li+li{margin-top:.2em}
+
+.chapter-side{position:fixed;inset:0 auto 0 0;width:174px;z-index:15;background:var(--paper,#fafaf7);border-right:1px solid var(--line-2);overflow:auto}
+.chapter-side .topbar{display:block;padding:26px 14px;font-size:14px}
+.chapter-side .topbar>span{display:block;margin:0 8px 16px;font-weight:700;color:var(--ink)}
+.chapter-side .topbar-nav{display:grid;gap:4px}
+.chapter-side .topbar-nav a{display:block;padding:8px;border-radius:4px}
+.chapter-side .topbar-nav a:hover,.chapter-side .topbar-nav a:focus-visible{background:var(--blue-pale)}
+.chapter-side summary{display:none}
+@media(min-width:901px){body{padding-left:174px}}
+@media(max-width:900px){
+.chapter-side{top:10px;left:10px;bottom:auto;width:auto;max-height:80vh;border:1px solid var(--line-2);border-radius:5px;background:#fafaf7}
+.chapter-side summary{display:list-item;cursor:pointer;padding:8px 12px;font-size:14px}
+.chapter-side summary::after{content:"章节目录"}
+.chapter-side .topbar{padding:6px 12px 12px}
+.hero{padding-top:48px}
+}
+@media print{.chapter-side{display:none}body{padding-left:0}}
+</style>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>高精度算法：加法与乘法</title>
+<meta content="居然翻到这了吗？" name="description">
+<link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F3F4F0'/%3E%3Crect x='3.5' y='3.5' width='25' height='25' fill='none' stroke='%2316181A' stroke-width='2'/%3E%3Crect x='6.5' y='13' width='5' height='9' fill='%230F8340'/%3E%3Crect x='13.5' y='13' width='5' height='9' fill='%231D50C8'/%3E%3Crect x='20.5' y='13' width='5' height='9' fill='%231D50C8'/%3E%3Cpath d='M16 11 C16 7, 23 7, 23 11' fill='none' stroke='%231D50C8' stroke-width='2'/%3E%3C/svg%3E" rel="icon">
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+
+
+
+:root{
+  --paper:#F3F4F0;
+  --surface:#FAFAF7;
+  --ink:#16181A;
+  --ink-2:#525853;
+  --ink-3:#6D736E;
+  --line:#DADCD4;
+  --line-2:#C9CCC3;
+  --blue:#1D50C8;
+  --blue-pale:#A8BEEC;
+  --blue-tint:rgba(29,80,200,.085);
+  --green:#0F8340;
+  --green-tint:rgba(15,131,64,.10);
+  --red:#C0321F;
+  --red-tint:rgba(192,50,31,.09);
+  --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Heiti SC",sans-serif;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --mono:"JetBrains Mono","Cascadia Mono","SFMono-Regular",Consolas,"Courier New",monospace;
+  --lh:23px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16.5px;
+  line-height:1.85;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+
+
+.pbar{
+  position:fixed;top:0;left:0;right:0;height:2px;
+  background:var(--blue);
+  transform:scaleX(0);transform-origin:0 50%;
+  z-index:40;
+}
+
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 20px}
+@media (min-width:768px){ .wrap{padding:0 44px} }
+
+
+.topbar{
+  position:relative;z-index:3;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:8px 20px;padding-top:18px;
+  font-family:var(--mono);font-size:12px;color:var(--ink-3);
+}
+.topbar-nav{display:flex;flex-wrap:wrap;gap:6px 14px}
+.topbar-nav a{
+  color:var(--ink-3);text-decoration:none;
+  border-bottom:1px solid transparent;padding:2px 0;
+  transition:color .15s,border-color .15s;
+}
+.topbar-nav a:hover{color:var(--blue);border-bottom-color:var(--blue-pale)}
+
+
+
+
+.hero{
+  position:relative;overflow:hidden;
+  border-bottom:1px solid var(--line-2);
+  padding:0 0 clamp(178px,22vh,214px);
+}
+.hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(to right,rgba(29,80,200,.075) 1px,transparent 1px),
+    linear-gradient(to bottom,rgba(29,80,200,.075) 1px,transparent 1px);
+  background-size:26px 26px;
+}
+.hero.flash::before{animation:gridFlash .9s ease-out both}
+@keyframes gridFlash{0%{opacity:1}45%{opacity:.58}100%{opacity:1}}
+
+.hero-inner{
+  position:relative;z-index:2;
+  padding-top:clamp(34px,6.5vh,64px);
+  opacity:0;transform:translateY(10px);
+  animation:rise .75s cubic-bezier(.2,.7,.2,1) .08s forwards;
+}
+@keyframes rise{to{opacity:1;transform:none}}
+
+h1{
+  font-family:var(--serif);font-weight:700;
+  font-size:clamp(32px,6.8vw,62px);
+  line-height:1.18;letter-spacing:-.015em;max-width:14em;
+}
+.hero-tag{
+  display:inline-block;margin-top:14px;
+  font-family:var(--mono);font-size:12px;color:var(--blue);
+  letter-spacing:.03em;
+}
+.lede{
+  margin-top:18px;max-width:40em;
+  font-size:clamp(15.5px,2.1vw,17.5px);
+  line-height:1.9;color:#2B302C;
+}
+
+.hero-art{
+  position:absolute;left:0;right:0;bottom:14px;
+  height:146px;pointer-events:none;z-index:2;
+}
+.hero-art-inner{
+  width:100%;max-width:1120px;height:100%;
+  margin:0 auto;padding:0 20px;
+}
+@media (min-width:768px){ .hero-art-inner{padding:0 44px} }
+.hero-art svg{display:block;width:100%;height:100%;overflow:visible}
+
+.h-guide{stroke:var(--ink-3);stroke-width:1.3;stroke-dasharray:4 4;opacity:.75}
+.h-limit{stroke:var(--red);stroke-width:1.8;stroke-dasharray:4 4}
+.h-guide-txt{font-family:var(--sans);font-size:10.5px;fill:var(--ink-2)}
+.h-limit-txt{font-family:var(--sans);font-size:11px;fill:var(--red);font-weight:700}
+.h-step-path{
+  stroke:var(--blue);stroke-width:2.4;fill:none;
+  stroke-linejoin:miter;stroke-linecap:round;
+}
+.h-cell{
+  fill:var(--surface);stroke:var(--line-2);stroke-width:1.4;
+  opacity:0;transform:translateY(6px);
+  transition:opacity .32s ease,transform .32s ease,stroke .25s ease,fill .25s ease;
+}
+.h-cell.on{opacity:1;transform:translateY(0);stroke:var(--blue);fill:#FFFFFF}
+.h-cell.len-slot.on{stroke:var(--green);fill:rgba(15,131,64,.11)}
+.h-digit{
+  font-family:var(--mono);font-size:16px;font-weight:500;fill:var(--ink);
+  opacity:0;transition:opacity .28s ease;
+}
+.h-digit.len-digit{fill:var(--green);font-weight:600}
+.h-digit.on{opacity:1}
+.h-idx{
+  font-family:var(--mono);font-size:10px;fill:var(--ink-3);
+  opacity:0;transition:opacity .28s ease;
+}
+.h-idx.len-idx{fill:var(--green);font-weight:600}
+.h-idx.on{opacity:1}
+.h-arc{fill:none;stroke:var(--blue);stroke-width:1.7;stroke-linecap:round}
+.h-arc-lbl{font-family:var(--mono);font-size:9.5px;fill:var(--blue);opacity:0;transition:opacity .25s ease}
+.h-arc-lbl.on{opacity:1}
+
+
+
+
+.sec{padding-top:clamp(46px,7.5vh,84px)}
+.sec-head{
+  display:flex;align-items:baseline;gap:13px;
+  border-top:1px solid var(--line-2);padding-top:15px;
+}
+.sec-num{
+  font-family:var(--mono);font-size:12.5px;color:var(--blue);
+  letter-spacing:.05em;flex:none;transform:translateY(-1px);
+}
+h2{
+  font-family:var(--serif);font-weight:600;
+  font-size:clamp(23px,4.2vw,33px);
+  line-height:1.3;letter-spacing:-.005em;
+}
+h3{
+  font-family:var(--serif);font-weight:600;
+  font-size:clamp(19px,3vw,23px);line-height:1.4;
+  margin-top:clamp(32px,4.8vh,48px);
+}
+h3 .h3-t{
+  font-family:var(--mono);font-style:normal;font-size:11.5px;
+  color:var(--blue);margin-right:10px;letter-spacing:.03em;vertical-align:2px;
+}
+.body-p{max-width:46em;margin-top:15px;color:#2B302C}
+.body-p + .body-p{margin-top:10px}
+code.inline{
+  font-family:var(--mono);font-size:.86em;
+  background:#E9EBE3;color:var(--ink);
+  padding:1px 5px;border-radius:2px;
+}
+.card{
+  margin-top:24px;background:var(--surface);
+  border:1px solid var(--line);border-radius:2px;
+}
+.card-head{
+  display:flex;flex-wrap:wrap;align-items:baseline;
+  justify-content:space-between;gap:8px 20px;
+  padding:13px 16px;border-bottom:1px solid #E4E6DE;
+}
+.card-title{font-family:var(--sans);font-size:14.5px;font-weight:700;color:var(--ink)}
+.card-title em{font-style:normal;font-weight:400;color:var(--ink-3);margin-left:10px;font-size:12.5px}
+
+
+.btn{
+  font-family:var(--sans);font-size:14px;
+  min-height:42px;padding:8px 18px;border-radius:2px;cursor:pointer;
+  border:1px solid var(--ink);background:transparent;color:var(--ink);
+  transition:background .15s,color .15s,border-color .15s;
+}
+.btn:hover:not(:disabled){background:var(--ink);color:var(--surface)}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#FFFFFF}
+.btn.primary:hover:not(:disabled){background:#17429f;border-color:#17429f}
+.btn:disabled{background:#EFF0EB;border-color:var(--line);color:#9AA09A;cursor:not-allowed}
+
+.btn-mini{
+  font-family:var(--sans);font-size:12.5px;min-height:36px;padding:6px 13px;
+  border-radius:2px;cursor:pointer;border:1px solid var(--ink);
+  background:#FFFFFF;color:var(--ink);transition:all .15s;
+}
+.btn-mini:hover:not(:disabled){background:var(--ink);color:#FFFFFF}
+.btn-mini.blue{border-color:var(--blue);color:var(--blue)}
+.btn-mini.blue:hover:not(:disabled){background:var(--blue);color:#FFFFFF}
+.btn-mini.active{background:var(--blue);border-color:var(--blue);color:#FFFFFF}
+
+.chip{
+  font-family:var(--sans);font-size:12px;color:var(--ink-2);
+  background:var(--paper);border:1px solid var(--line);border-radius:2px;
+  padding:5px 10px;cursor:pointer;min-height:32px;
+  transition:border-color .15s,color .15s,background .15s;
+}
+.chip:hover{border-color:var(--blue);color:var(--blue);background:#FFFFFF}
+.chip.active{background:var(--blue);border-color:var(--blue);color:#FFFFFF}
+
+
+.mnote{
+  margin-top:14px;max-width:52em;font-size:13.5px;line-height:1.82;
+  color:var(--ink-2);padding:10px 14px;
+  background:#FBFBF8;border:1px solid #E4E6DE;border-left:3px solid var(--blue);
+  border-radius:2px;
+}
+.mnote.warn{border-left-color:var(--red);background:rgba(192,50,31,.035)}
+.mnote.good{border-left-color:var(--green);background:rgba(15,131,64,.04)}
+
+
+
+
+.cap-bars{padding:18px 18px 20px;display:grid;gap:14px}
+.cap-row{
+  display:grid;grid-template-columns:168px 1fr 205px;
+  align-items:center;gap:8px 14px;
+}
+@media (max-width:740px){
+  .cap-row{grid-template-columns:1fr;gap:5px}
+  .cap-note{text-align:left !important}
+}
+.cap-label{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--ink)}
+.cap-label small{display:block;font-family:var(--sans);font-size:11.5px;color:var(--ink-3);font-weight:400}
+.cap-track{
+  height:14px;background:#E8EAE2;border-radius:2px;overflow:hidden;position:relative;
+}
+.cap-fill{
+  height:100%;width:0%;border-radius:2px;
+  background:var(--ink-2);
+  transition:width .95s cubic-bezier(.22,.78,.24,1);
+}
+.cap-fill.c-amber{background:#7A6248}
+.cap-fill.c-red{background:var(--red)}
+.cap-fill.c-green{background:var(--green)}
+.cap-note{font-size:13px;color:var(--ink-2);text-align:right}
+.cap-note b{color:var(--ink)}
+.cap-note b.g{color:var(--green)}
+
+
+.dual-grid{
+  margin-top:20px;display:grid;gap:20px;
+}
+@media (min-width:960px){ .dual-grid{grid-template-columns:1fr 1fr;align-items:start} }
+
+.mod-body{padding:16px}
+.big-input{
+  width:100%;font-family:var(--mono);font-size:14.5px;color:var(--ink);
+  background:#FFFFFF;border:1px solid var(--line-2);border-radius:2px;
+  padding:9px 12px;min-height:42px;transition:border-color .15s;
+}
+.big-input:focus{outline:none;border-color:var(--blue)}
+.quick-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.quick-lb{font-size:12px;color:var(--ink-3);margin-right:2px}
+
+.fit-summary{
+  margin-top:14px;padding:10px 12px;
+  background:var(--paper);border:1px solid var(--line);border-radius:2px;
+  display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;
+  font-size:13.5px;color:var(--ink-2);
+}
+.fit-summary strong{font-family:var(--mono);color:var(--blue);font-size:16px}
+
+.lamp-grid{
+  margin-top:12px;display:grid;gap:8px;
+}
+.lamp{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 12px;border-radius:2px;border:1px solid var(--line);background:#FFFFFF;
+  font-size:13.5px;transition:border-color .18s,background .18s;
+}
+.lamp.ok{border-color:rgba(15,131,64,.45);background:var(--green-tint)}
+.lamp.boom{border-color:rgba(192,50,31,.45);background:var(--red-tint)}
+.lamp-type{font-family:var(--mono);font-size:12.5px;font-weight:500;color:var(--ink)}
+.lamp-badge{font-size:12.5px;font-weight:700;white-space:nowrap}
+.lamp.ok .lamp-badge{color:var(--green)}
+.lamp.boom .lamp-badge{color:var(--red)}
+
+.fit-hp-box{
+  margin-top:12px;padding:11px 12px;border-radius:2px;
+  border:1px solid rgba(15,131,64,.45);background:rgba(15,131,64,.07);
+  font-size:13.5px;color:#1D472D;line-height:1.7;
+}
+.fit-hp-box b{color:var(--green)}
+
+
+.mem-slider-wrap{margin-top:14px}
+.mem-slider-head{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-size:13px;color:var(--ink-2);margin-bottom:6px;
+}
+.mem-slider-head b{font-family:var(--mono);font-size:16px;color:var(--blue)}
+.mem-slider-wrap input[type="range"]{width:100%;accent-color:var(--blue);cursor:pointer;height:6px}
+
+.mem-stats{
+  margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;
+}
+@media (max-width:480px){ .mem-stats{grid-template-columns:1fr} }
+.mem-tile{
+  background:#FFFFFF;border:1px solid var(--line);border-radius:2px;padding:10px 12px;
+}
+.mem-tile-lb{font-size:11.5px;color:var(--ink-3)}
+.mem-tile-val{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--ink);margin-top:3px}
+.mem-tile-val.blue{color:var(--blue)}
+.mem-tile-val.green{color:var(--green)}
+
+.mem-meter{margin-top:12px}
+.mem-meter-head{
+  display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-bottom:4px;
+}
+.mem-meter-track{height:9px;background:#E5E7DF;border-radius:2px;overflow:hidden}
+.mem-meter-fill{height:100%;background:var(--blue);border-radius:2px;transition:width .25s ease}
+.mem-ref{
+  margin-top:12px;padding:10px 12px;background:var(--paper);
+  border-left:2px solid var(--blue);border-radius:2px;
+  font-size:13px;line-height:1.75;color:var(--ink-2);
+}
+
+
+
+
+.tips-grid{
+  margin-top:22px;display:grid;gap:16px;
+}
+@media (min-width:820px){ .tips-grid{grid-template-columns:repeat(3,1fr)} }
+.tip-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:2px;
+  padding:18px 18px 16px;
+}
+.tip-num{font-family:var(--mono);font-size:11.5px;color:var(--blue);letter-spacing:.04em}
+.tip-title{font-family:var(--serif);font-size:18px;font-weight:600;margin-top:4px;line-height:1.35}
+.tip-body{font-size:14.5px;color:#2B302C;margin-top:8px;line-height:1.8}
+
+
+.io-card{
+  margin-top:22px;background:var(--surface);
+  border:1px solid var(--line);border-radius:2px;padding:18px;
+}
+.io-head{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:10px 14px;padding-bottom:14px;border-bottom:1px solid #E4E6DE;
+}
+.io-head-left{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.io-title{font-size:14.5px;color:var(--ink);font-weight:700}
+.io-input{
+  font-family:var(--mono);font-size:15px;color:var(--ink);
+  background:#FFFFFF;border:1px solid var(--line-2);border-radius:2px;
+  padding:6px 10px;width:144px;min-height:38px;
+}
+.io-input:focus{outline:none;border-color:var(--blue)}
+.io-btns{display:flex;flex-wrap:wrap;gap:8px}
+.io-svg-wrap{margin-top:14px;overflow-x:auto;padding:4px 0}
+#ioSvg{display:block;width:100%;min-width:560px;max-width:920px;height:auto;margin:0 auto}
+.io-foot{
+  margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;
+  font-size:13.5px;color:var(--ink-2);
+}
+.io-foot b{color:var(--blue);font-weight:700}
+.io-print-out{
+  font-family:var(--mono);padding:3px 10px;background:#FFFFFF;
+  border:1px solid var(--line);border-radius:2px;
+  color:var(--green);font-weight:600;min-width:110px;text-align:center;display:inline-block;
+}
+
+
+
+
+.legend{
+  display:flex;flex-wrap:wrap;align-items:center;
+  gap:14px;font-size:12.5px;color:var(--ink-2);
+}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:9px;height:9px;border-radius:1px;display:inline-block}
+.legend .l-green{background:var(--green)}
+.legend .l-blue{background:var(--blue)}
+.legend .l-red{background:var(--red)}
+
+.mode-tabs{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  border-bottom:1px solid #E4E6DE;background:#F6F7F3;
+}
+.mode-tab{
+  font-family:var(--sans);font-size:15px;font-weight:700;
+  color:var(--ink-2);background:transparent;
+  border:0;border-right:1px solid #E4E6DE;border-bottom:2px solid transparent;
+  padding:13px 12px;cursor:pointer;min-height:48px;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.mode-tab:last-child{border-right:0}
+.mode-tab:hover{background:#EFEFE9;color:var(--ink)}
+.mode-tab.active{background:var(--surface);color:var(--blue);border-bottom-color:var(--blue)}
+.mode-tab:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+
+.lab-inputs{
+  display:flex;flex-wrap:wrap;align-items:center;
+  gap:10px 12px;padding:14px 16px;
+  border-bottom:1px solid #E4E6DE;background:#FBFBF8;
+}
+.input-group{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.num-input{
+  font-family:var(--mono);font-size:15px;color:var(--ink);
+  background:#FFFFFF;border:1px solid var(--line-2);border-radius:2px;
+  padding:7px 10px;width:136px;min-height:40px;
+  transition:border-color .15s;
+}
+.num-input:focus{outline:none;border-color:var(--blue)}
+.op-sym{
+  font-family:var(--mono);font-size:18px;font-weight:600;
+  color:var(--blue);padding:0 2px;user-select:none;
+}
+.btn-apply{
+  font-family:var(--sans);font-size:13px;min-height:40px;
+  padding:7px 14px;border-radius:2px;cursor:pointer;
+  border:1px solid var(--ink);background:transparent;color:var(--ink);
+  transition:background .15s,color .15s;
+}
+.btn-apply:hover{background:var(--ink);color:var(--surface)}
+.preset-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}
+@media (max-width:980px){ .preset-bar{margin-left:0;flex-basis:100%} }
+.preset-lb{font-size:12px;color:var(--ink-3);margin-right:2px}
+.input-err{flex-basis:100%;font-size:12.5px;color:var(--red)}
+
+.lab-stage-wrap{
+  padding:18px 14px 14px;
+  display:flex;flex-direction:column;align-items:center;
+  background:radial-gradient(circle at 1px 1px, rgba(22,24,26,.055) 1px, transparent 0);
+  background-size:20px 20px;
+}
+.stage-top-strip{
+  width:100%;max-width:920px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:8px 14px;margin-bottom:10px;
+}
+.stage-phase{font-size:13.5px;color:var(--ink-2)}
+.stage-phase strong{color:var(--blue);font-weight:700}
+
+.carry-pill{
+  font-family:var(--mono);font-size:12.5px;
+  padding:4px 12px;border-radius:2px;
+  background:#FFFFFF;border:1px solid var(--line-2);color:var(--ink-2);
+  transition:border-color .2s,background .2s,color .2s,transform .2s;
+}
+.carry-pill.hot{
+  border-color:var(--red);background:var(--red-tint);color:var(--red);
+  font-weight:600;animation:pillPulse .45s ease;
+}
+@keyframes pillPulse{
+  0%{transform:scale(1)}
+  50%{transform:scale(1.07)}
+  100%{transform:scale(1)}
+}
+
+.svg-scroll{width:100%;max-width:920px;overflow-x:auto;padding-bottom:4px}
+#labSvg{display:block;width:100%;min-width:560px;height:auto;overflow:visible;margin:0 auto}
+
+
+.tracker-grid{
+  width:100%;max-width:920px;margin-top:12px;
+  display:grid;gap:12px;
+}
+@media (min-width:820px){ .tracker-grid{grid-template-columns:1.1fr 1fr;align-items:stretch} }
+
+.explain-box{
+  background:#FFFFFF;border:1px solid var(--line);border-left:3px solid var(--blue);
+  border-radius:2px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;
+}
+.explain-box.is-red{border-left-color:var(--red)}
+.explain-box.is-green{border-left-color:var(--green)}
+.explain-lb{font-family:var(--mono);font-size:11px;color:var(--ink-3);margin-bottom:4px}
+.explain-txt{font-size:14.5px;line-height:1.75;color:var(--ink)}
+
+.live-code{
+  background:#FCFCF9;border:1px solid var(--line);border-radius:2px;
+  padding:8px 0;font-family:var(--mono);font-size:12px;line-height:1.68;
+  overflow-x:auto;
+}
+.live-code-head{
+  padding:0 12px 6px;margin-bottom:4px;border-bottom:1px solid #E4E6DE;
+  font-size:11px;color:var(--ink-3);display:flex;justify-content:space-between;
+}
+.lc-line{
+  padding:1px 12px;white-space:pre;color:var(--ink-2);
+  border-left:3px solid transparent;transition:background .15s,color .15s,border-color .15s;
+}
+.lc-line.active{
+  background:var(--blue-tint);color:var(--blue);font-weight:600;border-left-color:var(--blue);
+}
+.lc-line.active-red{
+  background:var(--red-tint);color:var(--red);font-weight:600;border-left-color:var(--red);
+}
+.lc-line.active-green{
+  background:var(--green-tint);color:var(--green);font-weight:600;border-left-color:var(--green);
+}
+
+.lab-controls{
+  display:flex;flex-wrap:wrap;align-items:center;
+  gap:10px;padding:12px 16px 15px;border-top:1px solid #E4E6DE;
+}
+.speed-seg{
+  display:inline-flex;border:1px solid var(--line-2);border-radius:2px;overflow:hidden;margin-left:4px;
+}
+.speed-seg button{
+  font-family:var(--sans);font-size:12.5px;color:var(--ink-2);
+  background:var(--paper);border:0;border-right:1px solid var(--line-2);
+  padding:8px 12px;min-height:40px;cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.speed-seg button:last-child{border-right:0}
+.speed-seg button.active{background:var(--ink);color:#FFFFFF}
+
+.lab-status{
+  font-family:var(--mono);font-size:12px;color:var(--ink-3);
+  margin-left:auto;min-height:1.5em;
+}
+@media (max-width:760px){ .lab-status{margin-left:0;flex-basis:100%} }
+
+.lab-stats{
+  display:flex;flex-wrap:wrap;gap:14px 32px;
+  border-top:1px solid #E4E6DE;padding:15px 16px 16px;
+  background:#FCFCF9;
+}
+.lab-stats[hidden]{display:none}
+.stat{min-width:88px}
+.stat-num{display:block;font-family:var(--mono);font-size:20px;line-height:1.25;color:var(--ink)}
+.stat-num.blue{color:var(--blue)}
+.stat-lb{display:block;font-size:11.5px;color:var(--ink-3);margin-top:2px}
+.stat-concl{
+  flex-basis:100%;font-size:13.5px;line-height:1.75;
+  color:var(--ink-2);max-width:52em;margin-top:2px;
+}
+
+
+
+
+.flow{max-width:760px;margin-top:16px}
+.flow-row{display:grid;grid-template-columns:2.2em 20px 1fr;align-items:center;padding:7px 0}
+.fnum{font-family:var(--mono);font-size:12px;color:var(--ink-3);text-align:right;padding-right:8px}
+.fcell{position:relative;align-self:stretch}
+.fcell .rail{position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--line-2)}
+.fcell .dot{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--blue);border-radius:50%}
+.flow-row:first-child .rail{top:50%}
+.flow-row:last-child .rail{bottom:50%}
+.ftxt{font-size:15.5px;line-height:1.7;color:#2B302C}
+
+.code{margin-top:18px;background:#FCFCF9;border:1px solid var(--line);border-radius:2px}
+.code-head{
+  display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;
+  padding:9px 14px;border-bottom:1px solid #E4E6DE;
+  font-family:var(--mono);font-size:11.5px;color:var(--ink-3);
+}
+.code-head strong{font-family:var(--sans);font-weight:700;font-size:12.5px;color:var(--ink)}
+.code-tabs{display:inline-flex;border:1px solid var(--line-2);border-radius:2px;overflow:hidden}
+.code-tabs button{
+  font-family:var(--sans);font-size:12px;padding:5px 11px;min-height:30px;
+  border:0;border-right:1px solid var(--line-2);background:var(--paper);
+  color:var(--ink-2);cursor:pointer;transition:all .15s;
+}
+.code-tabs button:last-child{border-right:0}
+.code-tabs button.active{background:var(--blue);color:#FFFFFF}
+
+.btn-copy{
+  margin-left:auto;font-family:var(--sans);font-size:12px;
+  color:var(--ink-2);background:var(--paper);
+  border:1px solid var(--line-2);border-radius:2px;
+  padding:4px 11px;cursor:pointer;min-height:30px;
+  transition:border-color .15s,color .15s,background .15s;
+}
+.btn-copy:hover{border-color:var(--blue);color:var(--blue);background:#FFFFFF}
+.btn-copy.copied{border-color:var(--green);color:var(--green);background:var(--green-tint)}
+
+.code-lines{display:grid;grid-template-columns:3.2em 1fr;padding:13px 0;overflow-x:auto}
+.code-lines[hidden]{display:none}
+.nums{
+  font-family:var(--mono);font-size:12.5px;color:#AEB3AC;
+  text-align:right;padding-right:14px;user-select:none;
+}
+.nums span{display:block;line-height:var(--lh)}
+pre.code-pre{
+  font-family:var(--mono);font-size:13px;line-height:var(--lh);
+  white-space:pre;tab-size:4;padding-right:18px;margin:0;color:var(--ink);
+}
+.k{color:var(--blue)}
+.n{color:var(--red)}
+.t{color:var(--green)}
+.cm{color:#7B827C}
+
+details.extra-box{
+  margin-top:18px;background:var(--surface);
+  border:1px solid var(--line);border-radius:2px;padding:12px 16px;
+}
+details.extra-box summary{
+  font-size:14px;font-weight:700;color:var(--blue);
+  cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;
+}
+details.extra-box summary::-webkit-details-marker{display:none}
+details.extra-box summary::before{
+  content:"▸";font-family:var(--mono);font-size:13px;transition:transform .15s;
+}
+details.extra-box[open] summary::before{transform:rotate(90deg)}
+details.extra-box .extra-body{margin-top:12px}
+
+
+
+
+.starter-grid{margin-top:22px;display:grid;gap:14px}
+@media (min-width:720px){ .starter-grid{grid-template-columns:1fr 1fr} }
+.starter-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:2px;
+  padding:16px 18px;display:flex;flex-direction:column;gap:6px;
+}
+.starter-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.starter-id{font-family:var(--mono);font-size:12.5px;color:var(--blue);font-weight:600}
+.starter-title{font-family:var(--serif);font-size:17.5px;font-weight:600;color:var(--ink)}
+.starter-desc{font-size:13.5px;color:var(--ink-2);line-height:1.7}
+
+.problem{
+  margin-top:24px;background:var(--surface);
+  border:1px solid var(--line);border-radius:2px;padding:20px 18px;
+}
+@media (min-width:768px){ .problem{padding:24px 26px} }
+.prob-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.prob-id{font-family:var(--mono);font-size:12.5px;color:var(--blue);font-weight:600}
+h4{font-family:var(--serif);font-size:clamp(19px,3vw,22px);font-weight:600;line-height:1.35}
+.prob-link{
+  margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--blue);
+  text-decoration:none;border-bottom:1px solid var(--blue-pale);
+  padding:5px 0 2px;display:inline-block;
+}
+.prob-link:hover{color:#17429f;border-bottom-color:#17429f}
+.prob-meta{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin-top:5px}
+h5{font-size:13.5px;font-weight:700;color:var(--ink);margin:20px 0 6px;letter-spacing:.02em}
+h5::after{content:"";display:block;width:100%;height:1px;background:#E4E6DE;margin-top:7px}
+.prob-p{font-size:15px;line-height:1.88;max-width:50em;color:#2B302C}
+.prob-p + .prob-p{margin-top:8px}
+.sample{
+  font-family:var(--mono);font-size:12.5px;line-height:1.68;
+  background:var(--paper);border-left:2px solid var(--line-2);
+  padding:11px 14px;margin-top:10px;white-space:pre;overflow-x:auto;color:#2B302C;
+}
+.io{display:grid;gap:16px;margin-top:4px}
+@media (min-width:700px){ .io{grid-template-columns:1fr 1fr} }
+.io-lb{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin-top:10px}
+
+
+.fact-box{
+  margin-top:20px;padding:16px;background:var(--paper);
+  border:1px solid var(--line);border-radius:2px;
+}
+.fact-top{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:10px 14px;
+}
+.fact-title{font-size:14px;color:var(--ink);font-weight:700}
+.overflow-badge{
+  font-size:12px;padding:3px 10px;border-radius:2px;
+  border:1px solid var(--green);color:var(--green);background:var(--green-tint);
+  transition:all .2s;
+}
+.overflow-badge.warn-ull{
+  border-color:var(--red);color:var(--red);background:var(--red-tint);font-weight:700;
+}
+.slider-row{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;
+}
+.slider-row label{font-family:var(--mono);font-size:14px;color:var(--blue);min-width:58px;font-weight:600}
+.slider-row input[type="range"]{flex:1;min-width:150px;accent-color:var(--blue);cursor:pointer;height:6px}
+.fact-prog{height:6px;background:#E2E4DC;border-radius:1px;overflow:hidden;margin-top:10px}
+.fact-prog-fill{height:100%;background:var(--green);transition:width .18s ease,background .18s ease}
+.fact-prog-fill.red{background:var(--red)}
+
+.fact-grid{display:grid;gap:12px;margin-top:12px}
+.fact-item{background:#FFFFFF;border:1px solid var(--line);border-radius:2px;padding:10px 12px}
+.fact-item-head{
+  display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;
+  font-size:12px;color:var(--ink-3);margin-bottom:4px;
+}
+.fact-item-head b{font-family:var(--mono);color:var(--blue);font-weight:600}
+.fact-val{font-family:var(--mono);font-size:13px;line-height:1.6;color:var(--ink);word-break:break-all}
+.fact-val.overflowed{color:var(--red)}
+
+
+.bonus-card{
+  margin-top:18px;background:var(--surface);border:1px solid var(--line);
+  border-left:3px solid var(--green);border-radius:2px;padding:16px 20px;
+}
+.bonus-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px}
+.bonus-body{margin-top:8px;font-size:14.5px;color:#2B302C;line-height:1.8}
+
+
+
+
+.filter-bar{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+.filter-btn{
+  font-family:var(--sans);font-size:12.5px;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--line-2);border-radius:2px;
+  padding:7px 14px;min-height:36px;cursor:pointer;transition:all .15s;
+}
+.filter-btn:hover{border-color:var(--blue);color:var(--blue)}
+.filter-btn.active{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+
+.probs{margin-top:12px;border-top:1px solid var(--line)}
+.prob-row{
+  display:grid;gap:6px 16px;padding:15px 6px;
+  border-bottom:1px solid #E4E6DE;transition:background .12s;
+}
+.prob-row:hover{background:rgba(29,80,200,.025)}
+.prob-row[hidden]{display:none}
+@media (min-width:860px){
+  .prob-row{grid-template-columns:76px minmax(200px,1.1fr) 1.45fr auto auto;align-items:baseline}
+}
+.pr-id{font-family:var(--mono);font-size:12.5px;color:var(--blue);font-weight:600}
+.pr-title{font-size:15px;color:var(--ink);font-weight:700}
+.pr-topic{font-size:13.5px;color:var(--ink-2)}
+.pr-badges{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pr-tag{
+  font-size:11.5px;color:var(--ink-2);
+  border:1px solid var(--line-2);padding:2px 8px;border-radius:2px;white-space:nowrap;
+  background:var(--surface);
+}
+.pr-tag.diff-easy{border-color:rgba(15,131,64,.4);color:var(--green);background:var(--green-tint)}
+.pr-tag.diff-mid{border-color:rgba(29,80,200,.4);color:var(--blue);background:var(--blue-tint)}
+.pr-tag.diff-hard{border-color:rgba(192,50,31,.4);color:var(--red);background:var(--red-tint)}
+.pr-go{
+  justify-self:start;font-family:var(--mono);font-size:12px;color:var(--blue);
+  text-decoration:none;border-bottom:1px solid var(--blue-pale);padding-bottom:1px;white-space:nowrap;
+}
+.pr-go:hover{color:#17429f;border-bottom-color:#17429f}
+
+
+.cheat-grid{margin-top:30px;display:grid;gap:18px}
+@media (min-width:840px){ .cheat-grid{grid-template-columns:repeat(3,1fr)} }
+.cheat-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:2px;padding:18px;
+}
+.cheat-head{
+  font-family:var(--serif);font-size:17px;font-weight:600;color:var(--ink);
+  padding-bottom:9px;border-bottom:1px solid var(--line-2);
+}
+.cheat-card ul{list-style:none;margin-top:11px}
+.cheat-card li{
+  position:relative;padding-left:15px;font-size:14px;line-height:1.85;color:#2B302C;
+}
+.cheat-card li + li{margin-top:4px}
+.cheat-card li::before{
+  content:"";position:absolute;left:0;top:.66em;
+  width:5px;height:5px;background:var(--blue);opacity:.6;
+}
+.cheat-card.is-warn li::before{background:var(--red);opacity:.75}
+
+.foot{
+  margin-top:clamp(46px,7.5vh,84px);
+  border-top:1px solid var(--line-2);
+  padding:18px 0 56px;
+  font-size:12.5px;line-height:1.85;color:var(--ink-3);
+}
+
+
+
+
+@media (prefers-reduced-motion: reduce){
+  .hero-inner{animation:none;opacity:1;transform:none}
+  .hero.flash::before{animation:none}
+  .h-cell,.h-digit,.h-idx,.h-arc-lbl,.cap-fill,.fact-prog-fill,.mem-meter-fill{transition:none;animation:none}
+  .carry-pill.hot{animation:none}
+  html{scroll-behavior:auto}
+}
+</style>
+<style>html, body, #root {
+      margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0;
+
+    }
+html,body,#root{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}html,body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen,Ubuntu,Cantarell,Helvetica Neue,Arial,sans-serif!important}button,input,textarea,select{font-family:inherit}html{background-color:transparent}html.chatgptOled.dark,html.mobileSkybridge.dark{background-color:#000}@supports (font: -apple-system-body){html.mobileSkybridge{font:-apple-system-body}}html.desktopSkybridge.dark{background-color:#1e1e1e}html.transparentSkybridgeBackground,html.transparentSkybridgeBackground.dark{background-color:transparent}html.androidSkybridge,html.androidSkybridge body,html.androidSkybridge *{-webkit-tap-highlight-color:rgba(255,255,255,0)}html.androidSkybridge *::selection,html.androidSkybridge *::-moz-selection{background:#fff0;color:inherit}</style><style>html, body, #root {
+      margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0;
+
+    }
+html,body,#root{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}html,body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen,Ubuntu,Cantarell,Helvetica Neue,Arial,sans-serif!important}button,input,textarea,select{font-family:inherit}html{background-color:transparent}html.chatgptOled.dark,html.mobileSkybridge.dark{background-color:#000}@supports (font: -apple-system-body){html.mobileSkybridge{font:-apple-system-body}}html.desktopSkybridge.dark{background-color:#1e1e1e}html.transparentSkybridgeBackground,html.transparentSkybridgeBackground.dark{background-color:transparent}html.androidSkybridge,html.androidSkybridge body,html.androidSkybridge *{-webkit-tap-highlight-color:rgba(255,255,255,0)}html.androidSkybridge *::selection,html.androidSkybridge *::-moz-selection{background:#fff0;color:inherit}</style><style>html, body, #root {
+      margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0;
+      
+    }
+html,body,#root{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}html,body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Oxygen,Ubuntu,Cantarell,Helvetica Neue,Arial,sans-serif!important}button,input,textarea,select{font-family:inherit}html{background-color:transparent}html.chatgptOled.dark,html.mobileSkybridge.dark{background-color:#000}@supports (font: -apple-system-body){html.mobileSkybridge{font:-apple-system-body}}html.desktopSkybridge.dark{background-color:#1e1e1e}html.transparentSkybridgeBackground,html.transparentSkybridgeBackground.dark{background-color:transparent}html.androidSkybridge,html.androidSkybridge body,html.androidSkybridge *{-webkit-tap-highlight-color:rgba(255,255,255,0)}html.androidSkybridge *::selection,html.androidSkybridge *::-moz-selection{background:#fff0;color:inherit}</style></head>
+<body>
+
+<div class="pbar" id="pbar"></div>
+
+
+
+<aside class="chapter-side"><details id="chapterMenu" open=""><summary aria-label="章节目录"></summary><nav aria-label="讲义导航" class="topbar">
+<span data-md-id="0">ICPC入门讲义</span>
+<div class="topbar-nav">
+<a data-md-id="1" href="#s01">01能存多少</a>
+<a data-md-id="2" href="#s02">02怎么存</a>
+<a data-md-id="3" href="#s03">03动画</a>
+<a data-md-id="4" href="#s04">04代码模版</a>
+<a data-md-id="5" href="#s05">05真题</a>
+<a data-md-id="6" href="#s06">06习题</a>
+</div>
+</nav></details></aside>
+<header class="hero" id="top">
+<div class="wrap">
+<div class="hero-inner">
+<h1 data-md-id="7">高精度算法：加法与乘法</h1>
+<span class="hero-tag" data-md-id="8">先看能存多少位→再学怎么存进数组→利用列竖式实现</span>
+<p class="lede"><span data-md-id="9">平时算加法乘法，一个</span><code class="inline">+</code><span data-md-id="10">一个</span><code class="inline">*</code><span data-md-id="11">就搞定了。<br>可一旦数字变长到几十上百位，普通整数类型当场就爆了。<br>高精度没有什么难点，小学生都能学会，本质不过列竖式。</span></p>
+</div>
+</div>
+
+<div aria-hidden="true" class="hero-art">
+<div class="hero-art-inner">
+<svg id="heroSvg" preserveAspectRatio="xMidYMid meet" viewBox="0 0 1000 144">
+<line class="h-guide" x1="148" x2="148" y1="16" y2="128"></line>
+<text class="h-guide-txt" text-anchor="end" x="140" y="28">int上限（10位）</text>
+<line class="h-limit" x1="302" x2="302" y1="16" y2="128"></line>
+<text class="h-limit-txt" text-anchor="end" x="294" y="28">long long上限（19位）</text>
+<path class="h-step-path" d="M10 110 H76 V94 H148 V78 H224 V60 H302 V76 H356" id="heroStep"></path>
+<circle cx="302" cy="60" fill="#C0321F" id="heroDot" opacity="0" r="4.5"></circle>
+<g id="heroCells"></g>
+<g id="heroArcs"></g>
+</svg>
+</div>
+</div>
+</header>
+<main>
+
+
+
+<section class="sec" id="s01">
+<div class="wrap">
+<div class="sec-head"><span class="sec-num" data-md-id="12">01</span><h2 data-md-id="13">高精度到底能存多少？</h2></div>
+<p class="body-p" data-md-id="14">学任何新东西，先搞清楚它到底有多大能耐。<br>C++自带的整数类型最大容量是固定的，超过就会爆掉，算出来的答案变成莫名其妙的数字。<br>而高精度数组就像STL里的vector，是弹性的，数组开多大，就能装下多少位。</p>
+
+<div class="card" id="capBarCard">
+<div class="card-head">
+<span class="card-title"><span data-md-id="15">普通整数类型vs高精度数组</span><em data-md-id="16">到底能装下几位数？</em></span>
+</div>
+<div class="cap-bars">
+<div class="cap-row">
+<div class="cap-label"><span data-md-id="17">int</span><small data-md-id="18">日常最常用</small></div>
+<div class="cap-track"><div class="cap-fill" data-target="15%"></div></div>
+<div class="cap-note"><span data-md-id="19">最多</span><b data-md-id="20">10位</b><span data-md-id="21">（约21亿）</span></div>
+</div>
+<div class="cap-row">
+<div class="cap-label"><span data-md-id="22">long long</span><small data-md-id="23">比赛常用<br></small></div>
+<div class="cap-track"><div class="cap-fill c-amber" data-target="28%"></div></div>
+<div class="cap-note"><span data-md-id="24">最多</span><b data-md-id="25">19位</b><span data-md-id="26">（约9.2×10¹⁸）</span></div>
+</div>
+<div class="cap-row">
+<div class="cap-label"><span data-md-id="27">unsigned long long</span><small data-md-id="28">去掉负号硬挤</small></div>
+<div class="cap-track"><div class="cap-fill c-red" data-target="32%"></div></div>
+<div class="cap-note"><span data-md-id="29">最多</span><b data-md-id="30">20位</b><span data-md-id="31">（约1.84×10¹⁹）</span></div>
+</div>
+<div class="cap-row">
+<div class="cap-label"><span data-md-id="32">高精度数组int a[]</span><small data-md-id="33">一格放一位数字</small></div>
+<div class="cap-track"><div class="cap-fill c-green" data-target="100%"></div></div>
+<div class="cap-note"><b class="g" data-md-id="34">开多大数组，就能装多少位！</b></div>
+</div>
+</div>
+</div>
+
+<div class="dual-grid">
+
+<div class="card" style="margin-top:0">
+<div class="card-head">
+<span class="card-title"><span data-md-id="35">互动A ·测测这个数装得下吗？</span><em data-md-id="36">输入或点按钮立刻检测</em></span>
+</div>
+<div class="mod-body">
+<input aria-label="输入任意正整数检测是否装得下" class="big-input" id="fitInput" inputmode="numeric" placeholder="输入一串正整数，比如 99999999999999999999" type="text" value="2147483648">
+<div class="quick-row">
+<span class="quick-lb" data-md-id="37">快捷测试：</span>
+<button class="chip" data-fit="1000000000" type="button">10亿</button>
+<button class="chip active" data-fit="2147483648" type="button">2147483648</button>
+<button class="chip" data-fit="9999999999999999999" type="button">19个9</button>
+<button class="chip" data-fit="30414093201713378043612608166064768844377641568960512000000000000" type="button">50!（65位）</button>
+</div>
+<div class="fit-summary">
+<span data-md-id="38">你输入的这个数一共有</span>
+<span><strong data-md-id="39" id="fitLen">10</strong><span data-md-id="40">位</span></span>
+</div>
+<div class="lamp-grid">
+<div class="lamp" id="lampInt">
+<span class="lamp-type" data-md-id="41">int（最大2,147,483,647）</span>
+<span class="lamp-badge" data-md-id="42" id="badgeInt">—</span>
+</div>
+<div class="lamp" id="lampLL">
+<span class="lamp-type" data-md-id="43">long long（最大约9.22×10¹⁸）</span>
+<span class="lamp-badge" data-md-id="44" id="badgeLL">—</span>
+</div>
+<div class="lamp" id="lampULL">
+<span class="lamp-type" data-md-id="45">unsigned long long（最大约1.84×10¹⁹）</span>
+<span class="lamp-badge" data-md-id="46" id="badgeULL">—</span>
+</div>
+</div>
+<div class="fit-hp-box" id="fitHpBox"><span data-md-id="47">
+高精度数组只需要开</span><b data-md-id="48">11</b><span data-md-id="49">格（1格记长度+ 10格存数字）就能稳稳装下，绝不会装爆。
+          </span></div>
+</div>
+</div>
+
+<div class="card" style="margin-top:0">
+<div class="card-head">
+<span class="card-title"><span data-md-id="50">互动B ·数组能开多大？内存小算盘</span><em data-md-id="51">看看一万位到底占多大地方</em></span>
+</div>
+<div class="mod-body">
+<div class="quick-row" style="margin-top:0">
+<span class="quick-lb" data-md-id="52">常用位数：</span>
+<button class="chip" data-mem="100" type="button">100位</button>
+<button class="chip" data-mem="1000" type="button">1,000位</button>
+<button class="chip active" data-mem="10000" type="button">10,000位</button>
+<button class="chip" data-mem="100000" type="button">100,000位</button>
+<button class="chip" data-mem="1000000" type="button">1,000,000位</button>
+</div>
+<div class="mem-slider-wrap">
+<div class="mem-slider-head">
+<span data-md-id="53">拖动感受一下位数变化</span>
+<b data-md-id="54" id="memDigitsLbl">10,000位</b>
+</div>
+
+<input aria-label="选择数组位数" id="memSlider" max="400" min="0" type="range" value="200">
+</div>
+<div class="mem-stats">
+<div class="mem-tile">
+<div class="mem-tile-lb" data-md-id="55">对应的数组写法</div>
+<div class="mem-tile-val blue" data-md-id="56" id="memDecl">int a[10010];</div>
+</div>
+<div class="mem-tile">
+<div class="mem-tile-lb" data-md-id="57">大约占用内存（每格4字节）</div>
+<div class="mem-tile-val green" data-md-id="58" id="memSize">约40.0 KB</div>
+</div>
+</div>
+<div class="mem-meter">
+<div class="mem-meter-head">
+<span data-md-id="59">占比赛常见128 MB内存上限的比例</span>
+<span data-md-id="60" id="memPct">0.03%</span>
+</div>
+<div class="mem-meter-track"><div class="mem-meter-fill" id="memFill" style="width:0.0298321%"></div></div>
+</div>
+<div class="mem-ref" data-md-id="61" id="memRef">10000位大约只占约39 KB，比一般比赛限制的512MB小得多！<br>足够应付绝大多数的高精度题目。</div>
+</div>
+</div>
+</div>
+<p class="mnote"><strong data-md-id="62">提醒</strong><span data-md-id="63">：<br>虽然内存能装下几十万位，但比赛里不是越长越好，还得看电脑算得快不快，平时几百位到几万位最常见。<br>另外写乘法时，别随手把结果数组开成</span><code class="inline">ans[10000010]</code><span data-md-id="64">（一下子吃掉40 MB）<br>开到两个数位数之和多一点（比如两个1万位数相乘，开</span><code class="inline">ans[20020]</code><span data-md-id="65">）就稳稳够用。</span></p>
+</div>
+</section>
+
+
+
+<section class="sec" id="s02">
+<div class="wrap">
+<div class="sec-head"><span class="sec-num" data-md-id="66">02</span><h2 data-md-id="67">这么大的数，怎么存进数组？</h2></div>
+<p class="body-p" data-md-id="68">既然知道了数组装得下，那问题来了。<br>这么长一串数字，怎么读入，怎么处理才最好算？<br>记住下面三个小窍门，后面写加法、乘法就很轻松了。</p>
+
+<div class="tips-grid">
+<div class="tip-card">
+<div class="tip-num" data-md-id="69">窍门01</div>
+<div class="tip-title" data-md-id="70">先把大整数当字符串读入</div>
+<p class="tip-body"><span data-md-id="71">既然</span><code class="inline">long long</code><span data-md-id="72">存不了大整数，就先用字符串</span><code class="inline">string s</code><span data-md-id="73">把大整数当字符串读进来，再一个个拆开装进数组。</span></p>
+</div>
+<div class="tip-card">
+<div class="tip-num" data-md-id="74">窍门02</div>
+<div class="tip-title" data-md-id="75">倒着存入数组</div>
+<p class="tip-body" data-md-id="76">1号格放个位，2号格放十位……好处有两个：</p><ol class="tip-body tip-benefits"><li data-md-id="77">每一位天生对齐。</li><li data-md-id="78">算到最高位如果进位，直接在数组尾巴加一格就行，不用把前面的数字整体转移。</li></ol>
+</div>
+<div class="tip-card">
+<div class="tip-num" data-md-id="79">窍门03</div>
+<div class="tip-title" data-md-id="80">0号格记长度</div>
+<p class="tip-body"><span data-md-id="81">空出来的</span><code class="inline">x[0]</code><span data-md-id="82">顺手记下“一共有几位”。<br>字符串里装的是字符</span><code class="inline">'5'</code><span data-md-id="83">，搬进数组时一定要减掉</span><code class="inline">'0'</code><span data-md-id="84">，才会变成能做算术的真数字</span><code class="inline">5</code><span data-md-id="85">。</span></p>
+</div>
+</div>
+
+<div class="io-card">
+<div class="io-head">
+<div class="io-head-left">
+<span class="io-title" data-md-id="86">演示小动画</span>
+<input aria-label="输入 1 到 10 位数字" class="io-input" id="ioInput" inputmode="numeric" maxlength="10" type="text" value="123456">
+<button class="chip" data-io="999" type="button">999</button>
+<button class="chip" data-io="2026" type="button">2026</button>
+<button class="chip" data-io="10086" type="button">10086</button>
+<button class="chip active" data-io="123456" type="button">123456</button>
+</div>
+<div class="io-btns">
+<button class="btn-mini blue" id="btnAnimScan" type="button">演示读入scan()</button>
+<button class="btn-mini" id="btnAnimPrint" type="button">演示输出print()</button>
+</div>
+</div>
+<div class="io-svg-wrap">
+<svg aria-label="字符串倒着搬进数组与倒着输出的连线演示" id="ioSvg" role="img" viewBox="0 0 880 222"></svg>
+</div>
+<div class="io-foot">
+<span id="ioHoverHint"><span data-md-id="87">把鼠标放到任意格子上，就能看到</span><code class="inline">s[len-i]-'0'</code><span data-md-id="88">是怎么一对一搬过去的</span></span>
+<span><span data-md-id="89">屏幕输出：</span><span class="io-print-out" data-md-id="90" id="ioPrintOut">123456</span></span>
+</div>
+</div>
+
+<div class="code">
+<div class="code-head">
+<strong data-md-id="91">读入与输出模板</strong>
+<span data-md-id="92"> scan()&amp;print()</span>
+<button class="btn-copy" data-copy="codeIO" type="button">复制代码</button>
+</div>
+<div class="code-lines">
+<div aria-hidden="true" class="nums"><span data-md-id="93">1</span><span data-md-id="94">2</span><span data-md-id="95">3</span><span data-md-id="96">4</span><span data-md-id="97">5</span><span data-md-id="98">6</span><span data-md-id="99">7</span><span data-md-id="100">8</span><span data-md-id="101">9</span><span data-md-id="102">10</span><span data-md-id="103">11</span><span data-md-id="104">12</span><span data-md-id="105">13</span></div>
+<pre class="code-pre"><code id="codeIO"><span class="k">void</span> scan(<span class="k">int</span> x[]){
+	<span class="t">string</span> s;
+	cin&gt;&gt;s;
+	x[<span class="n">0</span>]=s.size();
+	<span class="k">for</span>(<span class="k">int</span> i=<span class="n">1</span>;i&lt;=x[<span class="n">0</span>];i++){
+		x[i]=s[x[<span class="n">0</span>]-i]-<span class="t">'0'</span>;
+	}
+}
+<span class="k">void</span> print(<span class="k">int</span> x[]){
+	<span class="k">for</span>(<span class="k">int</span> i=x[<span class="n">0</span>];i&gt;=<span class="n">1</span>;i--){
+		cout&lt;&lt;x[i];
+	}
+}</code></pre>
+</div>
+</div>
+</div>
+</section>
+
+
+
+<section class="sec" id="s03">
+<div class="wrap">
+<div class="sec-head"><span class="sec-num" data-md-id="106">03</span><h2 data-md-id="107">加法与乘法动画</h2></div>
+<p class="body-p" data-md-id="108">数字已经倒着存进数组了，下面咱们直接观察一下列竖式的过程。<br>点「播放」或「下一步」，看看格子里的数字是怎么相加、相乘、进位的。<br>同时可以对照右下角亮起的那1~2行代码。</p>
+<div class="card">
+<div class="card-head">
+<span class="card-title"><span data-md-id="109">竖式</span><em data-md-id="110" id="labSubTitle">从1号格（个位）开始逐位相加，满10就把进位传给下一格</em></span>
+<div class="legend">
+<span><i class="l-green"></i><span data-md-id="111">[0]长度格/当前在算的格</span></span>
+<span><i class="l-blue"></i><span data-md-id="112">结果格&amp;对应代码</span></span>
+<span><i class="l-red"></i><span data-md-id="113">满10进位/砍掉多余0</span></span>
+</div>
+</div>
+<div aria-label="切换高精度加法或高精度乘法" class="mode-tabs" role="tablist">
+<button aria-selected="true" class="mode-tab active" data-mode="add" role="tab" type="button">高精度加法add()</button>
+<button aria-selected="false" class="mode-tab" data-mode="mul" role="tab" type="button">高精度乘法mul()</button>
+</div>
+<div class="lab-inputs">
+<div class="input-group">
+<input aria-label="输入数字 A" class="num-input" id="inA" inputmode="numeric" placeholder="数字 A" type="text" value="999">
+<span class="op-sym" data-md-id="114" id="opSym">+</span>
+<input aria-label="输入数字 B" class="num-input" id="inB" inputmode="numeric" placeholder="数字 B" type="text" value="1">
+<button class="btn-apply" id="btnApply" type="button">换这两个数算</button>
+</div>
+<div class="preset-bar" id="presetBar"></div>
+<div aria-live="polite" class="input-err" id="inputErr" role="alert"></div>
+</div>
+<div class="lab-stage-wrap">
+<div class="stage-top-strip">
+<div class="stage-phase" data-md-id="115" id="stagePhase">准备就绪</div>
+<div class="carry-pill" data-md-id="116" id="carryPill">手里的进位t = 0</div>
+</div>
+<div class="svg-scroll">
+<svg aria-label="高精度竖式动画舞台" id="labSvg" role="img" viewBox="0 0 780 302"></svg>
+</div>
+
+<div class="tracker-grid">
+<div aria-live="polite" class="explain-box" id="explainBox">
+<div class="explain-lb" data-md-id="117">总结</div>
+<div class="explain-txt" data-md-id="118" id="explainTxt">1234 + 5678 = 6912，一共4位，中间发生了2次进位。</div>
+</div>
+<div aria-label="当前执行代码高亮" class="live-code" id="liveCodeBox"></div>
+</div>
+</div>
+<div class="lab-controls">
+<button class="btn primary" id="btnPlay" type="button">播放</button>
+<button class="btn" id="btnStep" type="button">下一步</button>
+<button class="btn" id="btnReset" type="button">重置</button>
+<div aria-label="演示速度" class="speed-seg" role="group">
+<button data-speed="1300" type="button">慢速讲解</button>
+<button class="active" data-speed="680" type="button">正常</button>
+<button data-speed="240" type="button">快速</button>
+</div>
+<div aria-live="polite" class="lab-status" data-md-id="119" id="labStatus" role="status">第0 / 0步</div>
+</div>
+<div class="lab-stats" hidden="" id="labStats">
+<div class="stat"><span class="stat-num blue" data-md-id="120" id="stAns">—</span><span class="stat-lb" data-md-id="121">最终答案</span></div>
+<div class="stat"><span class="stat-num" data-md-id="122" id="stLen">—</span><span class="stat-lb" data-md-id="123">总位数</span></div>
+<div class="stat"><span class="stat-num" data-md-id="124" id="stCarries">—</span><span class="stat-lb" data-md-id="125">进位次数</span></div>
+<p class="stat-concl" id="stConcl"></p>
+</div>
+</div>
+</div>
+</section>
+
+
+
+<section class="sec" id="s04">
+<div class="wrap">
+<div class="sec-head"><span class="sec-num" data-md-id="126">04</span><h2 data-md-id="127">代码模版</h2></div>
+<p class="body-p" data-md-id="128">看懂了竖式，代码就是把刚才的每一步转写C++。<br>整套模板统一开在全局区（默认初始化0），从1号格存数字、0号格记长度。</p>
+
+<h3><span class="h3-t" data-md-id="129">4.1</span><span data-md-id="130">高精度加法</span><code class="inline">add()</code></h3>
+<div class="flow">
+<div class="flow-row"><span class="fnum" data-md-id="131">1</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt"><span data-md-id="132">准备一个变量</span><code class="inline">t=0</code><span data-md-id="133">存“当前进位”，结果长度先定为两数里较长的那个</span><code class="inline">max(a[0],b[0])</code></span></div>
+<div class="flow-row"><span class="fnum" data-md-id="134">2</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt"><span data-md-id="135">从</span><code class="inline">i=1</code><span data-md-id="136">往高位扫，把</span><code class="inline">a[i]</code><span data-md-id="137">、</span><code class="inline">b[i]</code><span data-md-id="138">和手里的进位</span><code class="inline">t</code><span data-md-id="139">全部加在一起</span></span></div>
+<div class="flow-row"><span class="fnum" data-md-id="140">3</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt"><span data-md-id="141">满十存余</span><code class="inline">t=c[i]/10</code><span data-md-id="142">，当前格子只留个位</span><code class="inline">c[i]%=10</code></span></div>
+<div class="flow-row"><span class="fnum" data-md-id="143">4</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt"><span data-md-id="144">循环结束后回头看一眼：如果</span><code class="inline">t</code><span data-md-id="145">还是非零，就在数组尾巴多添一格</span><code class="inline">c[++c[0]]=t</code></span></div>
+</div>
+<div class="code">
+<div class="code-head">
+<div aria-label="高精度加法双版本切换" class="code-tabs" role="tablist">
+<button class="active" data-addtab="x0" type="button">推荐：统一x[0]记长度版</button>
+<button data-addtab="fixed" type="button">对照：定长循环版</button>
+</div>
+<button class="btn-copy" data-copy="codeAddX0" id="btnCopyAdd" type="button">复制代码</button>
+</div>
+
+<div class="code-lines" id="panelAddX0">
+<div aria-hidden="true" class="nums"><span data-md-id="146">1</span><span data-md-id="147">2</span><span data-md-id="148">3</span><span data-md-id="149">4</span><span data-md-id="150">5</span><span data-md-id="151">6</span><span data-md-id="152">7</span><span data-md-id="153">8</span><span data-md-id="154">9</span><span data-md-id="155">10</span><span data-md-id="156">11</span><span data-md-id="157">12</span><span data-md-id="158">13</span><span data-md-id="159">14</span><span data-md-id="160">15</span><span data-md-id="161">16</span><span data-md-id="162">17</span><span data-md-id="163">18</span><span data-md-id="164">19</span><span data-md-id="165">20</span><span data-md-id="166">21</span><span data-md-id="167">22</span><span data-md-id="168">23</span><span data-md-id="169">24</span><span data-md-id="170">25</span><span data-md-id="171">26</span><span data-md-id="172">27</span><span data-md-id="173">28</span><span data-md-id="174">29</span><span data-md-id="175">30</span><span data-md-id="176">31</span></div>
+<pre class="code-pre"><code id="codeAddX0"><span class="k">#include</span>&lt;bits/stdc++.h&gt;
+<span class="k">using namespace</span> std;
+<span class="k">int</span> a[<span class="n">10010</span>],b[<span class="n">10010</span>],c[<span class="n">10010</span>];
+<span class="k">void</span> scan(<span class="k">int</span> x[]){
+	<span class="t">string</span> s;
+	cin&gt;&gt;s;
+	x[<span class="n">0</span>]=s.size();
+	<span class="k">for</span>(<span class="k">int</span> i=<span class="n">1</span>;i&lt;=x[<span class="n">0</span>];i++){
+		x[i]=s[x[<span class="n">0</span>]-i]-<span class="t">'0'</span>;
+	}
+}
+<span class="k">void</span> add(<span class="k">int</span> a[],<span class="k">int</span> b[],<span class="k">int</span> c[]){
+	<span class="k">int</span> t=<span class="n">0</span>;
+	c[<span class="n">0</span>]=max(a[<span class="n">0</span>],b[<span class="n">0</span>]);
+	<span class="k">for</span>(<span class="k">int</span> i=<span class="n">1</span>;i&lt;=c[<span class="n">0</span>];i++){
+		c[i]=a[i]+b[i]+t;
+		t=c[i]/<span class="n">10</span>;
+		c[i]%=<span class="n">10</span>;
+	}
+	<span class="k">if</span>(t)c[++c[<span class="n">0</span>]]=t;
+}
+<span class="k">void</span> print(<span class="k">int</span> x[]){
+	<span class="k">for</span>(<span class="k">int</span> i=x[<span class="n">0</span>];i&gt;=<span class="n">1</span>;i--){
+		cout&lt;&lt;x[i];
+	}
+}
+<span class="k">int</span> main(){
+	scan(a),scan(b);
+	add(a,b,c);
+	print(c);
+	<span class="k">return</span> <span class="n">0</span>;
+}</code></pre>
+</div>
+
+<div class="code-lines" hidden="" id="panelAddFixed">
+<div aria-hidden="true" class="nums"><span data-md-id="177">1</span><span data-md-id="178">2</span><span data-md-id="179">3</span><span data-md-id="180">4</span><span data-md-id="181">5</span><span data-md-id="182">6</span><span data-md-id="183">7</span><span data-md-id="184">8</span><span data-md-id="185">9</span><span data-md-id="186">10</span><span data-md-id="187">11</span><span data-md-id="188">12</span><span data-md-id="189">13</span><span data-md-id="190">14</span><span data-md-id="191">15</span><span data-md-id="192">16</span><span data-md-id="193">17</span><span data-md-id="194">18</span><span data-md-id="195">19</span><span data-md-id="196">20</span><span data-md-id="197">21</span><span data-md-id="198">22</span><span data-md-id="199">23</span><span data-md-id="200">24</span><span data-md-id="201">25</span><span data-md-id="202">26</span><span data-md-id="203">27</span><span data-md-id="204">28</span><span data-md-id="205">29</span><span data-md-id="206">30</span><span data-md-id="207">31</span></div>
+<pre class="code-pre"><code id="codeAddFixed"><span class="k">#include</span>&lt;bits/stdc++.h&gt;
+<span class="k">using namespace</span> std;
+<span class="k">int</span> a[<span class="n">1010</span>],b[<span class="n">1010</span>],ans[<span class="n">1010</span>];
+<span class="k">void</span> add(<span class="k">int</span> a[],<span class="k">int</span> b[],<span class="k">int</span> c[]){
+	<span class="k">int</span> t=<span class="n">0</span>;
+	<span class="k">for</span>(<span class="k">int</span> i=<span class="n">1</span>;i&lt;=<span class="n">1000</span>;i++){
+		c[i]+=a[i]+b[i]+t;
+		t=c[i]/<span class="n">10</span>;
+		c[i]%=<span class="n">10</span>;
+	}
+}
+<span class="k">void</span> input(<span class="k">int</span> a[]){
+	<span class="t">string</span> s;
+	cin&gt;&gt;s;
+	<span class="k">for</span>(<span class="k">int</span> i=s.size();i&gt;=<span class="n">1</span>;i--){
+		a[i]=s[s.size()-i]-<span class="t">'0'</span>;
+	}
+}
+<span class="k">int</span> main(){
+	input(a);
+	input(b);
+	add(a,b,ans);
+	<span class="k">int</span> flag=<span class="n">0</span>;
+	<span class="k">for</span>(<span class="k">int</span> i=<span class="n">1000</span>;i&gt;=<span class="n">1</span>;i--){
+		<span class="k">if</span>(ans[i])flag=<span class="n">1</span>;
+		<span class="k">if</span>(flag==<span class="n">1</span>)cout&lt;&lt;ans[i];
+	}
+	<span class="k">if</span>(flag==<span class="n">0</span>)cout&lt;&lt;<span class="n">0</span>;
+	<span class="k">return</span> <span class="n">0</span>;
+}</code></pre>
+</div>
+</div>
+<div class="mnote warn">
+<strong data-md-id="208">提醒</strong><span data-md-id="209">：</span><br><span data-md-id="210"> ①写定长循环版时，</span><strong><span data-md-id="211">千万不要写</span><code class="inline">if(a[1]==0&amp;&amp;b[1]==0)</code><span data-md-id="212">来特判</span><code class="inline">0+0</code><span data-md-id="213">！</span></strong><span data-md-id="214"><br>万一测试数据是</span><code class="inline">10 + 20</code><span data-md-id="215">，两个数的个位也都是0，程序会当场误判直接输出0。<br>正确做法是像上面第28行那样，从高位扫完后如果一个非零数字都没见到</span><code class="inline">flag==0</code><span data-md-id="216">，再输出</span><code class="inline">0</code><span data-md-id="217">。</span><br><span data-md-id="218"> ②如果要在循环里反复调用加法（尤其是用</span><code class="inline">c[i]+=...</code><span data-md-id="219">时），每次重新算新结果之前记得先用</span><code class="inline">memset</code><span data-md-id="220">把旧数组清零，不然上次留下的数字会混进来。<br>    </span></div>
+
+<h3><span class="h3-t" data-md-id="221">4.2</span><span data-md-id="222">高精度乘法</span><code class="inline">mul()</code></h3>
+<div class="flow">
+<div class="flow-row"><span class="fnum" data-md-id="223">1</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt"><span data-md-id="224">两个数相乘，结果的位数不会超过两数位数之和，先预设</span><code class="inline">ans[0]=a[0]+b[0]</code></span></div>
+<div class="flow-row"><span class="fnum" data-md-id="225">2</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt"><span data-md-id="226">两层循环逐位两两相乘：</span><code class="inline">a[j]</code><span data-md-id="227">乘</span><code class="inline">b[i]</code><span data-md-id="228">的结果累加到</span><code class="inline">ans[i+j-1]</code></span></div>
+<div class="flow-row"><span class="fnum" data-md-id="229">3</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt"><span data-md-id="230">边乘边进位：只要</span><code class="inline">ans[i+j-1]&gt;=10</code><span data-md-id="231">，立刻把十位推给</span><code class="inline">ans[i+j]</code><span data-md-id="232">，当前格自己留个位</span></span></div>
+<div class="flow-row"><span class="fnum" data-md-id="233">4</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt"><span data-md-id="234">全部乘完后，用</span><code class="inline">while</code><span data-md-id="235">把最高位多余的</span><code class="inline">0</code><span data-md-id="236">砍掉，同时用</span><code class="inline">ans[0]&gt;1</code><span data-md-id="237">保底留住最后一位</span></span></div>
+</div>
+<div class="code">
+<div class="code-head">
+<strong data-md-id="238">高精度乘法模板</strong>
+<span data-md-id="239">mul()</span>
+<button class="btn-copy" data-copy="codeMul" type="button">复制代码</button>
+</div>
+<div class="code-lines">
+<div aria-hidden="true" class="nums"><span data-md-id="240">1</span><span data-md-id="241">2</span><span data-md-id="242">3</span><span data-md-id="243">4</span><span data-md-id="244">5</span><span data-md-id="245">6</span><span data-md-id="246">7</span><span data-md-id="247">8</span><span data-md-id="248">9</span><span data-md-id="249">10</span><span data-md-id="250">11</span><span data-md-id="251">12</span><span data-md-id="252">13</span><span data-md-id="253">14</span><span data-md-id="254">15</span><span data-md-id="255">16</span><span data-md-id="256">17</span><span data-md-id="257">18</span><span data-md-id="258">19</span><span data-md-id="259">20</span><span data-md-id="260">21</span><span data-md-id="261">22</span><span data-md-id="262">23</span><span data-md-id="263">24</span><span data-md-id="264">25</span><span data-md-id="265">26</span><span data-md-id="266">27</span><span data-md-id="267">28</span><span data-md-id="268">29</span><span data-md-id="269">30</span><span data-md-id="270">31</span><span data-md-id="271">32</span><span data-md-id="272">33</span><span data-md-id="273">34</span><span data-md-id="274">35</span><span data-md-id="275">36</span><span data-md-id="276">37</span></div>
+<pre class="code-pre"><code id="codeMul"><span class="k">#include</span>&lt;bits/stdc++.h&gt;
+<span class="k">using namespace</span> std;
+<span class="k">int</span> a[<span class="n">10010</span>],b[<span class="n">10010</span>],ans[<span class="n">20020</span>];
+<span class="k">void</span> scan(<span class="k">int</span> x[]){
+	<span class="t">string</span> s;
+	cin&gt;&gt;s;
+	x[<span class="n">0</span>]=s.size();
+	<span class="k">for</span>(<span class="k">int</span> i=<span class="n">1</span>;i&lt;=x[<span class="n">0</span>];i++){
+		x[i]=s[x[<span class="n">0</span>]-i]-<span class="t">'0'</span>;
+	}
+}
+<span class="k">void</span> mul(<span class="k">int</span> a[],<span class="k">int</span> b[],<span class="k">int</span> ans[]){
+	ans[<span class="n">0</span>]=a[<span class="n">0</span>]+b[<span class="n">0</span>];
+	<span class="k">for</span>(<span class="k">int</span> i=<span class="n">1</span>;i&lt;=b[<span class="n">0</span>];i++){
+		<span class="k">for</span>(<span class="k">int</span> j=<span class="n">1</span>;j&lt;=a[<span class="n">0</span>];j++){
+			ans[i+j-<span class="n">1</span>]+=a[j]*b[i];
+			<span class="k">if</span>(ans[i+j-<span class="n">1</span>]&gt;=<span class="n">10</span>){
+				ans[i+j]+=ans[i+j-<span class="n">1</span>]/<span class="n">10</span>;
+				ans[i+j-<span class="n">1</span>]%=<span class="n">10</span>;
+			}
+		}
+	}
+	<span class="k">while</span>(ans[ans[<span class="n">0</span>]]==<span class="n">0</span>&amp;&amp;ans[<span class="n">0</span>]&gt;<span class="n">1</span>){
+		ans[<span class="n">0</span>]--;
+	}
+}
+<span class="k">void</span> print(<span class="k">int</span> x[]){
+	<span class="k">for</span>(<span class="k">int</span> i=x[<span class="n">0</span>];i&gt;=<span class="n">1</span>;i--){
+		cout&lt;&lt;x[i];
+	}
+}
+<span class="k">int</span> main(){
+	scan(a),scan(b);
+	mul(a,b,ans);
+	print(ans);
+	<span class="k">return</span> <span class="n">0</span>;
+}</code></pre>
+</div>
+</div>
+<div class="mnote warn">
+<strong data-md-id="277">乘法避坑提醒</strong><span data-md-id="278">：</span><br><span data-md-id="279">
+      ① </span><strong data-md-id="280">数组空间别乱开太大</strong><span data-md-id="281">：<br>两个1万位数相乘最多2万位，</span><code class="inline">ans[20020]</code><span data-md-id="282">已经非常宽裕，不要随意地写成</span><code class="inline">ans[10000010]</code><span data-md-id="283">白白占掉40 MB。</span><br><span data-md-id="284">
+      ② </span><strong><span data-md-id="285">砍前导0一定要留</span><code class="inline">ans[0]&gt;1</code></strong><span data-md-id="286">：<br>算</span><code class="inline">1234 × 0</code><span data-md-id="287">时，如果没写</span><code class="inline">ans[0]&gt;1</code><span data-md-id="288">，会把最后一个0也删除，导致什么都不输出。</span><br><span data-md-id="289">
+      ③ </span><strong data-md-id="290">多次调用记得先清空</strong><span data-md-id="291">：<br>因为代码里用的是</span><code class="inline">ans[i+j-1]+=...</code><span data-md-id="292">，如果同一道题里要反复算乘法，每次调用前一定先</span><code class="inline">memset(ans,0,sizeof(ans));</code><span data-md-id="293">。
+    </span></div>
+
+<details class="extra-box">
+<summary data-md-id="294">小扩展：什么时候用「大数×普通整数（mul_low）」更省事？</summary>
+<div class="extra-body">
+<p class="prob-p"><span data-md-id="295">做阶乘题（比如算</span><code class="inline">1×2×3×…×50</code><span data-md-id="296">）或者反复乘以2的时候，其中一个数只是普通</span><code class="inline">int</code><span data-md-id="297">，没必要把它也拆成数组去跑两层循环。<br>直接把大数每一位乘上这个普通整数，再加上手里的进位</span><code class="inline">t</code><span data-md-id="298">，最后把剩下的进位一位位添到尾巴上就行——代码更短，跑得还更快！</span></p>
+<div class="code">
+<div class="code-head">
+<strong data-md-id="299">大数×普通整数</strong>
+<span data-md-id="300">mul_low()乘数是普通int时直接用它</span>
+<button class="btn-copy" data-copy="codeMulLow" type="button">复制代码</button>
+</div>
+<div class="code-lines">
+<div aria-hidden="true" class="nums"><span data-md-id="301">1</span><span data-md-id="302">2</span><span data-md-id="303">3</span><span data-md-id="304">4</span><span data-md-id="305">5</span><span data-md-id="306">6</span><span data-md-id="307">7</span><span data-md-id="308">8</span><span data-md-id="309">9</span><span data-md-id="310">10</span><span data-md-id="311">11</span><span data-md-id="312">12</span><span data-md-id="313">13</span></div>
+<pre class="code-pre"><code id="codeMulLow"><span class="k">void</span> mul_low(<span class="k">int</span> a[],<span class="k">int</span> b){
+	<span class="k">long long</span> t=<span class="n">0</span>;
+	<span class="k">for</span>(<span class="k">int</span> i=<span class="n">1</span>;i&lt;=a[<span class="n">0</span>];i++){
+		<span class="k">long long</span> cur=<span class="n">1LL</span>*a[i]*b+t;
+		a[i]=cur%<span class="n">10</span>;
+		t=cur/<span class="n">10</span>;
+	}
+	<span class="k">while</span>(t){
+		a[++a[<span class="n">0</span>]]=t%<span class="n">10</span>;
+		t/=<span class="n">10</span>;
+	}
+	<span class="k">while</span>(a[a[<span class="n">0</span>]]==<span class="n">0</span>&amp;&amp;a[<span class="n">0</span>]&gt;<span class="n">1</span>)a[<span class="n">0</span>]--;
+}</code></pre>
+</div>
+</div>
+</div>
+</details>
+</div>
+</section>
+
+
+
+<section class="sec" id="s05">
+<div class="wrap">
+<div class="sec-head"><span class="sec-num" data-md-id="314">05</span><h2 data-md-id="315">真题实战</h2></div>
+<p class="body-p" data-md-id="316">模板看十遍不如自己交一遍。<br>先用下面两道热身题找手感，再拿下NOIP经典真题「阶乘之和」。</p>
+
+<div class="starter-grid">
+<div class="starter-card">
+<div class="starter-top">
+<span class="starter-id" data-md-id="317">A</span>
+<a class="prob-link" data-md-id="318" href="https://vjudge.net/contest/874281#problem/A" rel="noopener noreferrer" target="_blank">在vjudge打开↗</a>
+</div>
+<div class="starter-title" data-md-id="319">P1601 A+B Problem（高精）</div>
+<p class="starter-desc"><span data-md-id="320">纯高精度加法模板题<br>把上面的</span><code class="inline">add()</code><span data-md-id="321">默写一遍直接通过，注意顺手测一下</span><code class="inline">0 + 0</code><span data-md-id="322">和</span><code class="inline">999 + 1</code><span data-md-id="323">。</span></p>
+</div>
+<div class="starter-card">
+<div class="starter-top">
+<span class="starter-id" data-md-id="324">B</span>
+<a class="prob-link" data-md-id="325" href="https://vjudge.net/contest/874281#problem/B" rel="noopener noreferrer" target="_blank">在vjudge打开↗</a>
+</div>
+<div class="starter-title" data-md-id="326">P1303 A×B Problem</div>
+<p class="starter-desc"><span data-md-id="327">纯高精度乘法模板题<br>把上面的</span><code class="inline">mul()</code><span data-md-id="328">敲一遍交上去，重点体验一下乘以0时保底留1位的作用。</span></p>
+</div>
+</div>
+
+<article class="problem">
+<div class="prob-head">
+<span class="prob-id" data-md-id="329">D</span>
+<h4 data-md-id="330">P1009 [NOIP1998普及组]阶乘之和</h4>
+<a class="prob-link" data-md-id="331" href="https://vjudge.net/contest/874281#problem/D" rel="noopener noreferrer" target="_blank">在vjudge打开↗</a>
+</div>
+<p class="prob-meta" data-md-id="332">难度普及-　·时间限制1.00s　·内存限制125.00MB</p>
+<h5 data-md-id="333">题目描述</h5>
+<p class="prob-p" data-md-id="334">用高精度计算出S = 1! + 2! + 3! + … + n!（n ≤ 50）。</p>
+<p class="prob-p" data-md-id="335">其中「!」表示阶乘，定义为n! = n × (n − 1) × (n − 2) × … × 1。例如，5! = 5 × 4 × 3 × 2 × 1 = 120。</p>
+<h5 data-md-id="336">输入格式</h5>
+<p class="prob-p" data-md-id="337">一个正整数n。</p>
+<h5 data-md-id="338">输出格式</h5>
+<p class="prob-p" data-md-id="339">一个正整数S，表示计算结果。</p>
+<h5 data-md-id="340">输入输出样例</h5>
+<div class="io">
+<div>
+<div class="io-lb" data-md-id="341">输入#1</div>
+<pre class="sample">3</pre>
+</div>
+<div>
+<div class="io-lb" data-md-id="342">输出#1</div>
+<pre class="sample">9</pre>
+</div>
+</div>
+<h5 data-md-id="343">数据范围</h5>
+<p class="prob-p" data-md-id="344">对于100%的数据，1 ≤ n ≤ 50。</p>
+<h5 data-md-id="345">思路：滚雪球</h5>
+<div class="flow" style="margin-top:10px">
+<div class="flow-row"><span class="fnum" data-md-id="346">1</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt"><span data-md-id="347">千万别每次从1直接乘到</span><code class="inline">i</code><span data-md-id="348">！准备两个数组：</span><code class="inline">f[]</code><span data-md-id="349">存当前的</span><code class="inline">i!</code><span data-md-id="350">（一开始是1），</span><code class="inline">sum[]</code><span data-md-id="351">存总和（一开始是0）。</span></span></div>
+<div class="flow-row"><span class="fnum" data-md-id="352">2</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt"><span data-md-id="353">让</span><code class="inline">i</code><span data-md-id="354">从1走到</span><code class="inline">n</code><span data-md-id="355">：每走一步，把雪球</span><code class="inline">f</code><span data-md-id="356">乘以</span><code class="inline">i</code><span data-md-id="357">（立刻滚出新的</span><code class="inline">i!</code><span data-md-id="358">），再把</span><code class="inline">f</code><span data-md-id="359">加进总和</span><code class="inline">sum</code><span data-md-id="360">里。</span></span></div>
+<div class="flow-row"><span class="fnum" data-md-id="361">3</span><span class="fcell"><i class="rail"></i><i class="dot"></i></span><span class="ftxt"><span data-md-id="362">滚完</span><code class="inline">n</code><span data-md-id="363">轮，直接</span><code class="inline">print(sum)</code><span data-md-id="364">倒着输出答案。</span></span></div>
+</div>
+
+<div aria-label="1 到 50 阶乘滚雪球演示器" class="fact-box">
+<div class="fact-top">
+<span class="fact-title" data-md-id="365">互动演示· 1 → 50阶乘滚雪球</span>
+<span class="overflow-badge" data-md-id="366" id="factBadge">第1轮 · 求阶乘</span>
+</div>
+<div class="slider-row">
+<label data-md-id="367" for="factSlider" id="factLabel">n = 21</label>
+<input id="factSlider" max="50" min="1" type="range" value="21">
+<button class="btn-mini blue" id="btnFactPlay" type="button">自动播放1→50</button>
+<button class="btn-mini" id="factBack" type="button">上一步</button>
+<button class="btn-mini" id="factNext" type="button">下一步</button>
+<button class="btn-mini" id="btnFactReset" type="button">重置</button>
+</div>
+<div class="fact-prog"><div class="fact-prog-fill" id="factProgFill" style="width:42%"></div></div>
+<p id="factEquation"></p>
+<div class="fact-grid">
+<div class="fact-item">
+<div class="fact-item-head">
+<span><span data-md-id="368">当前雪球</span><b data-md-id="369" id="factCurName">21!</b></span>
+<span data-md-id="370" id="factCurLen">一共20位</span>
+</div>
+<div class="fact-val" id="factCurVal"></div>
+</div>
+<div class="fact-item">
+<div class="fact-item-head">
+<span><span data-md-id="371">当前总和</span><b data-md-id="372" id="factSumName">S = 1! + … + 21!</b></span>
+<span data-md-id="373" id="factSumLen">一共20位</span>
+</div>
+<div class="fact-val" id="factSumVal"></div>
+</div>
+</div>
+<table id="factLimits" style="width:100%;text-align:left"><caption>按常见的 16、32、64 位整数类型比较</caption><thead><tr><th>类型 / 非负上限</th><th>当前阶乘</th><th>当前总和</th></tr></thead><tbody><tr data-bits="15"><th scope="row"><code>short</code><br><small>32767</small></th><td></td><td></td></tr><tr data-bits="16"><th scope="row"><code>unsigned short</code><br><small>65535</small></th><td></td><td></td></tr><tr data-bits="31"><th scope="row"><code>int</code><br><small>2147483647</small></th><td></td><td></td></tr><tr data-bits="32"><th scope="row"><code>unsigned int</code><br><small>4294967295</small></th><td></td><td></td></tr><tr data-bits="63"><th scope="row"><code>long long</code><br><small>9223372036854775807</small></th><td></td><td></td></tr><tr data-bits="64"><th scope="row"><code>unsigned long long</code><br><small>18446744073709551615</small></th><td></td><td></td></tr></tbody></table>
+</div>
+
+<div class="code" style="margin-top:20px">
+<div class="code-head">
+<strong data-md-id="374">P1009阶乘之和·完整AC代码</strong>
+<button class="btn-copy" data-copy="code1009" type="button">复制代码</button>
+</div>
+<div class="code-lines">
+<div aria-hidden="true" class="nums"><span data-md-id="375">1</span><span data-md-id="376">2</span><span data-md-id="377">3</span><span data-md-id="378">4</span><span data-md-id="379">5</span><span data-md-id="380">6</span><span data-md-id="381">7</span><span data-md-id="382">8</span><span data-md-id="383">9</span><span data-md-id="384">10</span><span data-md-id="385">11</span><span data-md-id="386">12</span><span data-md-id="387">13</span><span data-md-id="388">14</span><span data-md-id="389">15</span><span data-md-id="390">16</span><span data-md-id="391">17</span><span data-md-id="392">18</span><span data-md-id="393">19</span><span data-md-id="394">20</span><span data-md-id="395">21</span><span data-md-id="396">22</span><span data-md-id="397">23</span><span data-md-id="398">24</span><span data-md-id="399">25</span><span data-md-id="400">26</span><span data-md-id="401">27</span><span data-md-id="402">28</span><span data-md-id="403">29</span><span data-md-id="404">30</span><span data-md-id="405">31</span><span data-md-id="406">32</span><span data-md-id="407">33</span><span data-md-id="408">34</span><span data-md-id="409">35</span><span data-md-id="410">36</span><span data-md-id="411">37</span><span data-md-id="412">38</span><span data-md-id="413">39</span></div>
+<pre class="code-pre"><code id="code1009"><span class="k">#include</span>&lt;bits/stdc++.h&gt;
+<span class="k">using namespace</span> std;
+<span class="k">int</span> n,f[<span class="n">110</span>],sum[<span class="n">110</span>];
+<span class="k">void</span> mul_low(<span class="k">int</span> a[],<span class="k">int</span> b){
+	<span class="k">int</span> t=<span class="n">0</span>;
+	<span class="k">for</span>(<span class="k">int</span> i=<span class="n">1</span>;i&lt;=a[<span class="n">0</span>];i++){
+		a[i]=a[i]*b+t;
+		t=a[i]/<span class="n">10</span>;
+		a[i]%=<span class="n">10</span>;
+	}
+	<span class="k">while</span>(t){
+		a[++a[<span class="n">0</span>]]=t%<span class="n">10</span>;
+		t/=<span class="n">10</span>;
+	}
+}
+<span class="k">void</span> add(<span class="k">int</span> sum[],<span class="k">int</span> b[]){
+	sum[<span class="n">0</span>]=max(sum[<span class="n">0</span>],b[<span class="n">0</span>]);
+	<span class="k">int</span> t=<span class="n">0</span>;
+	<span class="k">for</span>(<span class="k">int</span> i=<span class="n">1</span>;i&lt;=sum[<span class="n">0</span>];i++){
+		sum[i]=sum[i]+b[i]+t;
+		t=sum[i]/<span class="n">10</span>;
+		sum[i]%=<span class="n">10</span>;
+	}
+	<span class="k">if</span>(t)sum[++sum[<span class="n">0</span>]]=t;
+}
+<span class="k">void</span> print(<span class="k">int</span> x[]){
+	<span class="k">for</span>(<span class="k">int</span> i=x[<span class="n">0</span>];i&gt;=<span class="n">1</span>;i--){
+		cout&lt;&lt;x[i];
+	}
+}
+<span class="k">int</span> main(){
+	cin&gt;&gt;n;
+	f[<span class="n">0</span>]=<span class="n">1</span>,f[<span class="n">1</span>]=<span class="n">1</span>;
+	sum[<span class="n">0</span>]=<span class="n">1</span>,sum[<span class="n">1</span>]=<span class="n">0</span>;
+	<span class="k">for</span>(<span class="k">int</span> i=<span class="n">1</span>;i&lt;=n;i++){
+		mul_low(f,i);
+		add(sum,f);
+	}
+	print(sum);
+	<span class="k">return</span> <span class="n">0</span>;
+}</code></pre>
+</div>
+</div>
+</article>
+
+<div class="bonus-card">
+<div class="bonus-head">
+<span class="prob-id" data-md-id="414">C</span>
+<strong data-md-id="415" style="font-family:var(--serif);font-size:18px">P1255数楼梯（补充实战）</strong>
+<a class="prob-link" data-md-id="416" href="https://vjudge.net/contest/874281#problem/C" rel="noopener noreferrer" target="_blank">在vjudge打开↗</a>
+</div>
+<p class="bonus-body"><span data-md-id="417">一次能走1级或2级台阶，问走到第N级有几种走法。<br>其实就是斐波那契数列</span><code class="inline">f[i] = f[i-1] + f[i-2]</code><span data-md-id="418">，但题目给到</span><code class="inline">N ≤ 5000</code><span data-md-id="419">，结果足足有1000多位，远远超过</span><code class="inline">long long</code><span data-md-id="420">。<br>所以直接套高精度加法配3个数组轮流倒腾（滚动数组）就能稳稳过关！</span></p>
+</div>
+</div>
+</section>
+
+
+
+<section class="sec" id="s06">
+<div class="wrap">
+<div class="sec-head"><span class="sec-num" data-md-id="421">06</span><h2 data-md-id="422">习题与思路</h2></div>
+<p class="body-p" data-md-id="423">按从上到下的顺序刷最顺手。<br>先把前两道模板题独立敲熟，再刷两道实战题，最后留一道进阶题等学完快速幂回头挑战。</p>
+<div aria-label="按题型筛选" class="filter-bar" role="group">
+<button class="filter-btn active" data-filter="all" type="button">全部（6题）</button>
+<button class="filter-btn" data-filter="add" type="button">纯加法</button>
+<button class="filter-btn" data-filter="mul" type="button">纯乘法</button>
+<button class="filter-btn" data-filter="mix" type="button">加乘综合</button>
+</div>
+<div class="probs" id="probList">
+<div class="prob-row" data-cat="add">
+<span class="pr-id" data-md-id="424">A</span>
+<span class="pr-title" data-md-id="425">P1601 A+B Problem（高精）</span>
+<span class="pr-topic" data-md-id="426">照着4.1的add()独立默写，顺手测一下0+0</span>
+<span class="pr-badges"><span class="pr-tag diff-easy" data-md-id="427">普及-</span><span class="pr-tag" data-md-id="428">纯加法</span></span>
+<a class="pr-go" data-md-id="429" href="https://vjudge.net/contest/874281#problem/A" rel="noopener noreferrer" target="_blank">打开题面↗</a>
+</div>
+<div class="prob-row" data-cat="mul">
+<span class="pr-id" data-md-id="430">B</span>
+<span class="pr-title" data-md-id="431">P1303 A×B Problem</span>
+<span class="pr-topic" data-md-id="432">照着4.2的mul()默写，重点防住乘以0变空白</span>
+<span class="pr-badges"><span class="pr-tag diff-easy" data-md-id="433">普及-</span><span class="pr-tag" data-md-id="434">纯乘法</span></span>
+<a class="pr-go" data-md-id="435" href="https://vjudge.net/contest/874281#problem/B" rel="noopener noreferrer" target="_blank">打开题面↗</a>
+</div>
+<div class="prob-row" data-cat="add">
+<span class="pr-id" data-md-id="436">C</span>
+<span class="pr-title" data-md-id="437">P1255数楼梯</span>
+<span class="pr-topic" data-md-id="438">就是斐波那契数列，拿3个数组轮流做高精度加法</span>
+<span class="pr-badges"><span class="pr-tag diff-easy" data-md-id="439">普及-</span><span class="pr-tag" data-md-id="440">纯加法</span></span>
+<a class="pr-go" data-md-id="441" href="https://vjudge.net/contest/874281#problem/C" rel="noopener noreferrer" target="_blank">打开题面↗</a>
+</div>
+<div class="prob-row" data-cat="mix">
+<span class="pr-id" data-md-id="442">D</span>
+<span class="pr-title" data-md-id="443">P1009 [NOIP1998普及组]阶乘之和</span>
+<span class="pr-topic" data-md-id="444">滚雪球维护当前阶乘和总和，高精加乘组合</span>
+<span class="pr-badges"><span class="pr-tag diff-easy" data-md-id="445">普及-</span><span class="pr-tag" data-md-id="446">加乘综合</span></span>
+<a class="pr-go" data-md-id="447" href="https://vjudge.net/contest/874281#problem/D" rel="noopener noreferrer" target="_blank">打开题面↗</a>
+</div>
+<div class="prob-row" data-cat="mul">
+<span class="pr-id" data-md-id="448">E</span>
+<span class="pr-title" data-md-id="449">P1591阶乘数码</span>
+<span class="pr-topic" data-md-id="450">算出大数n!后，扫一遍数组中某个数字出现了几次</span>
+<span class="pr-badges"><span class="pr-tag diff-easy" data-md-id="451">普及-</span><span class="pr-tag" data-md-id="452">纯乘法</span></span>
+<a class="pr-go" data-md-id="453" href="https://vjudge.net/contest/874281#problem/E" rel="noopener noreferrer" target="_blank">打开题面↗</a>
+</div>
+<div class="prob-row" data-cat="mul">
+<span class="pr-id" data-md-id="454">F</span>
+<span class="pr-title" data-md-id="455">P1045 [NOIP2003普及组]麦森数</span>
+<span class="pr-topic" data-md-id="456">进阶挑战：只保留末500位+快速幂，学完快速幂再来刷</span>
+<span class="pr-badges"><span class="pr-tag diff-mid" data-md-id="457">普及/提高-</span><span class="pr-tag diff-hard" data-md-id="458">进阶挑战</span></span>
+<a class="pr-go" data-md-id="459" href="https://vjudge.net/contest/874281#problem/F" rel="noopener noreferrer" target="_blank">打开题面↗</a>
+</div>
+</div>
+
+<div class="cheat-grid">
+<div class="cheat-card">
+<div class="cheat-head" data-md-id="460">一、怎么存</div>
+<ul>
+<li><span data-md-id="461">超过19位就果断换数组，别硬拿</span><code class="inline">long long</code><span data-md-id="462">试错</span></li>
+<li><span data-md-id="463">用</span><code class="inline">string s</code><span data-md-id="464">把大整数当字符串先读进来</span></li>
+<li><code class="inline">x[0]</code><span data-md-id="465">记总位数<br></span><code class="inline">x[1]</code><span data-md-id="466">放个位，</span><code class="inline">x[2]</code><span data-md-id="467">放十位……</span></li>
+<li><span data-md-id="468">字符转数字一定要写</span><code class="inline">- '0'</code></li>
+<li><span data-md-id="469">输出时从</span><code class="inline">x[0]</code><span data-md-id="470">倒着打印回</span><code class="inline">1</code></li>
+</ul>
+</div>
+<div class="cheat-card">
+<div class="cheat-head" data-md-id="471">二、怎么算</div>
+<ul>
+<li><strong data-md-id="472">加法</strong><span data-md-id="473">：<br>对应位加进位</span><code class="inline">t</code><span data-md-id="474">，留个进十</span></li>
+<li><span data-md-id="475">加法扫完别忘检查<br></span><code class="inline">if(t) c[++c[0]]=t;</code></li>
+<li><strong data-md-id="476">乘法</strong><span data-md-id="477">：<br></span><code class="inline">a[j]*b[i]</code><span data-md-id="478">累加进</span><code class="inline">ans[i+j-1]</code></li>
+<li><span data-md-id="479">乘法满十往</span><code class="inline">ans[i+j]</code><span data-md-id="480">进位</span></li>
+<li><span data-md-id="481">算完乘法用</span><code class="inline">while</code><span data-md-id="482">把最高位多余的零砍掉</span></li>
+</ul>
+</div>
+<div class="cheat-card is-warn">
+<div class="cheat-head" data-md-id="483">三、考场最容易踩的坑</div>
+<ul>
+<li><span data-md-id="484">字符搬进数组时忘了减</span><code class="inline">'0'</code></li>
+<li><span data-md-id="485">定长加法拿</span><code class="inline">a[1]==0 &amp;&amp; b[1]==0</code><span data-md-id="486">判0，遇到</span><code class="inline">10+20</code><span data-md-id="487">就卡了</span></li>
+<li><span data-md-id="488">砍前导0忘了写</span><code class="inline">ans[0]&gt;1</code><span data-md-id="489">，结果是0时输出一片空白</span></li>
+<li><span data-md-id="490">多次复用结果数组，忘了先</span><code class="inline">memset</code><span data-md-id="491">清零</span></li>
+<li data-md-id="492">结果数组开太大，占爆内存</li>
+</ul>
+</div>
+</div>
+<footer class="foot" data-md-id="493">咕噜咕噜咕噜咕噜咕噜</footer>
+</div>
+</section>
+</main>
+<script id="lessonScript" type="text/plain">
+(function(){
+  "use strict";
+
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var SVG_NS = "http://www.w3.org/2000/svg";
+
+  function mk(tag, attrs, parent){
+    var el = document.createElementNS(SVG_NS, tag);
+    if(attrs){
+      for(var k in attrs){
+        if(Object.prototype.hasOwnProperty.call(attrs, k)){
+          el.setAttribute(k, attrs[k]);
+        }
+      }
+    }
+    if(parent) parent.appendChild(el);
+    return el;
+  }
+
+  
+
+
+  var pbar = document.getElementById("pbar");
+  function updateScrollProgress(){
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - doc.clientHeight;
+    var p = max > 0 ? doc.scrollTop / max : 0;
+    pbar.style.transform = "scaleX(" + Math.min(1, Math.max(0, p)) + ")";
+  }
+  window.addEventListener("scroll", updateScrollProgress, {passive: true});
+  updateScrollProgress();
+
+  
+
+
+  (function initHeroArt(){
+    var hero = document.getElementById("top");
+    var stepPath = document.getElementById("heroStep");
+    var dot = document.getElementById("heroDot");
+    var gCells = document.getElementById("heroCells");
+    var gArcs = document.getElementById("heroArcs");
+
+    var slots = [
+      {val: "7", idx: "[0]长度", isLen: true},
+      {val: "0", idx: "[1]个位"},
+      {val: "0", idx: "[2]十位"},
+      {val: "0", idx: "[3]百位"},
+      {val: "1", idx: "[4]千位"},
+      {val: "5", idx: "[5]万位"},
+      {val: "2", idx: "[6]"},
+      {val: "8", idx: "[7]"}
+    ];
+
+    var cellW = 62, cellH = 44, gap = 14, startX = 368, baseY = 58;
+    var cellNodes = [], digitNodes = [], idxNodes = [];
+
+    for(var i = 0; i < slots.length; i++){
+      var extraGap = (i >= 1) ? 10 : 0;
+      var x = startX + i * (cellW + gap) + extraGap;
+      var s = slots[i];
+      var rect = mk("rect", {
+        x: x, y: baseY, width: cellW, height: cellH, rx: 2,
+        "class": "h-cell" + (s.isLen ? " len-slot" : "")
+      }, gCells);
+      var txt = mk("text", {
+        x: x + cellW / 2, y: baseY + 28, "text-anchor": "middle",
+        "class": "h-digit" + (s.isLen ? " len-digit" : "")
+      }, gCells);
+      txt.textContent = s.val;
+      var idx = mk("text", {
+        x: x + cellW / 2, y: baseY + cellH + 17, "text-anchor": "middle",
+        "class": "h-idx" + (s.isLen ? " len-idx" : "")
+      }, gCells);
+      idx.textContent = s.idx;
+      cellNodes.push(rect);
+      digitNodes.push(txt);
+      idxNodes.push(idx);
+    }
+
+    var arcStarts = [1, 2, 3];
+    var arcEls = [], arcLbls = [];
+    for(var a = 0; a < arcStarts.length; a++){
+      var idx0 = arcStarts[a];
+      var x1 = startX + idx0 * (cellW + gap) + 10 + cellW / 2;
+      var x2 = startX + (idx0 + 1) * (cellW + gap) + 10 + cellW / 2;
+      var mx = (x1 + x2) / 2;
+      var d = "M" + x1 + " " + (baseY - 4) + " Q" + mx + " " + (baseY - 32) + " " + x2 + " " + (baseY - 4);
+      var path = mk("path", {d: d, "class": "h-arc"}, gArcs);
+      var lbl = mk("text", {x: mx, y: baseY - 22, "text-anchor": "middle", "class": "h-arc-lbl"}, gArcs);
+      lbl.textContent = "进1";
+      arcEls.push(path);
+      arcLbls.push(lbl);
+    }
+
+    if(reduce){
+      dot.setAttribute("opacity", "1");
+      for(var r = 0; r < cellNodes.length; r++){
+        cellNodes[r].classList.add("on");
+        digitNodes[r].classList.add("on");
+        idxNodes[r].classList.add("on");
+      }
+      for(var k = 0; k < arcLbls.length; k++) arcLbls[k].classList.add("on");
+      return;
+    }
+
+    var L = stepPath.getTotalLength();
+    stepPath.style.strokeDasharray = L + "px";
+    stepPath.style.strokeDashoffset = L + "px";
+    arcEls.forEach(function(p){
+      var al = p.getTotalLength();
+      p.style.strokeDasharray = al + "px";
+      p.style.strokeDashoffset = al + "px";
+    });
+
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        stepPath.style.transition = "stroke-dashoffset 1.05s cubic-bezier(.3,.75,.2,1)";
+        stepPath.style.strokeDashoffset = "0px";
+      });
+    });
+
+    setTimeout(function(){
+      dot.style.transition = "opacity .25s ease";
+      dot.setAttribute("opacity", "1");
+    }, 760);
+
+    for(var c = 0; c < cellNodes.length; c++){
+      (function(j){
+        setTimeout(function(){
+          cellNodes[j].classList.add("on");
+          digitNodes[j].classList.add("on");
+          idxNodes[j].classList.add("on");
+        }, 940 + j * 82);
+      })(c);
+    }
+
+    for(var m = 0; m < arcEls.length; m++){
+      (function(j){
+        setTimeout(function(){
+          arcEls[j].style.transition = "stroke-dashoffset .42s ease-out";
+          arcEls[j].style.strokeDashoffset = "0px";
+          arcLbls[j].classList.add("on");
+        }, 1620 + j * 145);
+      })(m);
+    }
+
+    setTimeout(function(){ hero.classList.add("flash"); }, 2250);
+  })();
+
+  
+
+
+  (function initCapacitySection(){
+
+    var capCard = document.getElementById("capBarCard");
+    var fills = capCard.querySelectorAll(".cap-fill");
+    var barsShown = false;
+    function showBars(){
+      if(barsShown) return;
+      barsShown = true;
+      fills.forEach(function(el){
+        el.style.width = el.getAttribute("data-target");
+      });
+    }
+    if(reduce || !("IntersectionObserver" in window)){
+      showBars();
+    } else {
+      var io = new IntersectionObserver(function(entries){
+        for(var i = 0; i < entries.length; i++){
+          if(entries[i].isIntersecting){ showBars(); io.disconnect(); break; }
+        }
+      }, {threshold: 0.25});
+      io.observe(capCard);
+    }
+
+
+    var fitInput = document.getElementById("fitInput");
+    var fitChips = document.querySelectorAll("[data-fit]");
+    var fitLen = document.getElementById("fitLen");
+    var lampInt = document.getElementById("lampInt");
+    var badgeInt = document.getElementById("badgeInt");
+    var lampLL = document.getElementById("lampLL");
+    var badgeLL = document.getElementById("badgeLL");
+    var lampULL = document.getElementById("lampULL");
+    var badgeULL = document.getElementById("badgeULL");
+    var fitHpBox = document.getElementById("fitHpBox");
+
+    var MAX_INT = 2147483647n;
+    var MAX_LL  = 9223372036854775807n;
+    var MAX_ULL = 18446744073709551615n;
+
+    function setLamp(el, badge, ok){
+      el.classList.toggle("ok", ok);
+      el.classList.toggle("boom", !ok);
+      badge.textContent = ok ? "✓装得下" : "✕装爆了！";
+    }
+
+    function evalFit(){
+      var raw = (fitInput.value || "").replace(/\D/g, "");
+      if(raw === ""){
+        fitLen.textContent = "0";
+        [lampInt, lampLL, lampULL].forEach(function(l){ l.classList.remove("ok", "boom"); });
+        badgeInt.textContent = badgeLL.textContent = badgeULL.textContent = "请输入数字";
+        fitHpBox.innerHTML = "在上面随便输入一串数字，立刻就能看到哪些类型装爆了。";
+        return;
+      }
+      var clean = raw.replace(/^0+/, "");
+      if(clean === "") clean = "0";
+      var digits = clean.length;
+      fitLen.textContent = String(digits);
+
+      var val = BigInt(clean);
+      setLamp(lampInt, badgeInt, val <= MAX_INT);
+      setLamp(lampLL, badgeLL, val <= MAX_LL);
+      setLamp(lampULL, badgeULL, val <= MAX_ULL);
+
+      var needSlots = digits + 1;
+      fitHpBox.innerHTML = "✓高精度数组只需要开<b>" + needSlots + "</b>格（1格记长度+ " + digits + "格存数字）就能稳稳装下，平时顺手开个<code class=\"inline\">int a[" + (digits + 10) + "]</code>绝不会装爆。";
+    }
+
+    fitChips.forEach(function(btn){
+      btn.addEventListener("click", function(){
+        fitChips.forEach(function(b){ b.classList.remove("active"); });
+        btn.classList.add("active");
+        fitInput.value = btn.getAttribute("data-fit");
+        evalFit();
+      });
+    });
+
+    fitInput.addEventListener("input", function(){
+      fitChips.forEach(function(b){ b.classList.remove("active"); });
+      evalFit();
+    });
+    evalFit();
+
+
+    var memSlider = document.getElementById("memSlider");
+    var memChips = document.querySelectorAll("[data-mem]");
+    var memDigitsLbl = document.getElementById("memDigitsLbl");
+    var memDecl = document.getElementById("memDecl");
+    var memSize = document.getElementById("memSize");
+    var memPct = document.getElementById("memPct");
+    var memFill = document.getElementById("memFill");
+    var memRef = document.getElementById("memRef");
+
+    function fmtNum(n){ return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+    function sliderToDigits(v){
+      var exp = 2 + (v / 100);
+      var raw = Math.round(Math.pow(10, exp));
+      if(raw >= 100000) return Math.round(raw / 10000) * 10000;
+      if(raw >= 10000) return Math.round(raw / 1000) * 1000;
+      if(raw >= 1000) return Math.round(raw / 100) * 100;
+      return Math.round(raw / 10) * 10;
+    }
+
+    function digitsToSlider(d){
+      return Math.round((Math.log10(d) - 2) * 100);
+    }
+
+    function renderMem(digits){
+      var declN = digits + (digits >= 10000 ? 10 : 10);
+      var bytes = declN * 4;
+      var sizeTxt = "";
+      if(bytes < 1024){
+        sizeTxt = "约" + bytes + " B";
+      } else if(bytes < 1024 * 1024){
+        sizeTxt = "约" + (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0) + " KB";
+      } else {
+        sizeTxt = "约" + (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      }
+
+      var pct = (bytes / (128 * 1024 * 1024)) * 100;
+      var pctTxt = pct < 0.01 ? "< 0.01%" : pct.toFixed(2) + "%";
+
+      memDigitsLbl.textContent = fmtNum(digits) + "位";
+      memDecl.textContent = "int a[" + declN + "];";
+      memSize.textContent = sizeTxt;
+      memPct.textContent = pctTxt;
+      memFill.style.width = pct + "%";
+
+      if(digits <= 200){
+        memRef.textContent = "才占几百字节！别小看" + fmtNum(digits) + "位，整个可观测宇宙里的原子总数也就大约80位，这么小的数组早就轻松装下了。";
+      } else if(digits <= 2000){
+        memRef.textContent = fmtNum(digits) + "位只占" + sizeTxt + "，大约是一段几百字微信聊天记录的大小。像P1601高精加、P1255数楼梯，开这么大就绰绰有余。";
+      } else if(digits <= 20000){
+        memRef.textContent = fmtNum(digits) + "位大约只占" + sizeTxt + "，比一张普通表情包还小！足够应付绝大多数普及组、提高组的高精度题目。";
+      } else if(digits <= 200000){
+        memRef.textContent = fmtNum(digits) + "位也只占" + sizeTxt + "，还不到一张手机照片的十分之一。内存完全不愁，不过这么长的数如果做普通乘法会算得比较慢。";
+      } else {
+        memRef.textContent = fmtNum(digits) + "位大约占" + sizeTxt + "，远小于比赛常见的128 MB上限！内存依然宽裕，只是超长乘法以后要配合更快的算法才算得过来。";
+      }
+    }
+
+    memChips.forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var d = parseInt(btn.getAttribute("data-mem"), 10);
+        memChips.forEach(function(b){ b.classList.remove("active"); });
+        btn.classList.add("active");
+        memSlider.value = String(digitsToSlider(d));
+        renderMem(d);
+      });
+    });
+
+    memSlider.addEventListener("input", function(){
+      var d = sliderToDigits(parseInt(memSlider.value, 10));
+      memChips.forEach(function(b){
+        b.classList.toggle("active", parseInt(b.getAttribute("data-mem"), 10) === d);
+      });
+      renderMem(d);
+    });
+    renderMem(10000);
+  })();
+
+  
+
+
+  (function initIoDemo(){
+    var input = document.getElementById("ioInput");
+    var ioChips = document.querySelectorAll("[data-io]");
+    var btnScan = document.getElementById("btnAnimScan");
+    var btnPrint = document.getElementById("btnAnimPrint");
+    var svg = document.getElementById("ioSvg");
+    var hintEl = document.getElementById("ioHoverHint");
+    var outEl = document.getElementById("ioPrintOut");
+
+    var PLACE_SHORT = ["", "个位", "十位", "百位", "千位", "万位", "十万", "百万", "千万", "亿位", "十亿"];
+    var animTimer = null;
+    var activePair = -1;
+    var filledCount = -1;
+    var printedChars = "";
+
+    function stopAnim(){
+      if(animTimer){ clearInterval(animTimer); animTimer = null; }
+      btnScan.classList.remove("active");
+      btnPrint.classList.remove("active");
+    }
+
+    function getClean(){
+      var raw = (input.value || "").replace(/\D/g, "");
+      if(raw === "") raw = "0";
+      if(raw.length > 10) raw = raw.slice(0, 10);
+      return raw;
+    }
+
+    function renderIo(){
+      var raw = getClean();
+      var n = raw.length;
+      var cellW = n > 8 ? 50 : 58, gap = 8, cellH = 38;
+      var lenBoxW = 72, sepGap = 20;
+      var topW = n * (cellW + gap) - gap;
+      var botW = lenBoxW + sepGap + topW;
+      var W = Math.max(620, botW + 70);
+      var H = 224;
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      svg.innerHTML = "";
+
+      var topStartX = (W - topW) / 2;
+      var botStartX = (W - botW) / 2;
+      var vecStartX = botStartX + lenBoxW + sepGap;
+      var yTop = 26, yBot = 144;
+
+      mk("text", {x: topStartX, y: 15, "font-family": "Noto Sans SC,sans-serif", "font-size": "11.5", fill: "#6D736E"}, svg)
+        .textContent = "上排：string s（刚读进来的字符串，共" + n + "个字符）";
+      mk("text", {x: botStartX, y: yBot + cellH + 34, "font-family": "Noto Sans SC,sans-serif", "font-size": "11.5", fill: "#1D50C8"}, svg)
+        .textContent = "下排：int x[]（0号格记长度，1号格开始倒着存进真数字）";
+
+      var topCenters = [];
+      for(var k = 0; k < n; k++){
+        var tx = topStartX + k * (cellW + gap);
+        topCenters.push(tx + cellW / 2);
+        var mappedI = n - k;
+        var isHi = (activePair === mappedI);
+        var gTop = mk("g", {style: "cursor:pointer"}, svg);
+        mk("rect", {
+          x: tx, y: yTop, width: cellW, height: cellH, rx: 2,
+          fill: isHi ? "rgba(29,80,200,.13)" : "#FFFFFF",
+          stroke: isHi ? "#1D50C8" : "#C9CCC3", "stroke-width": isHi ? "2" : "1.2"
+        }, gTop);
+        mk("text", {
+          x: tx + cellW / 2, y: yTop + 25, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "16",
+          fill: isHi ? "#1D50C8" : "#16181A", "font-weight": isHi ? "600" : "500"
+        }, gTop).textContent = "'" + raw[k] + "'";
+        mk("text", {
+          x: tx + cellW / 2, y: yTop + cellH + 14, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "10",
+          fill: isHi ? "#1D50C8" : "#6D736E"
+        }, gTop).textContent = "s[" + k + "]";
+
+        (function(mi, sk, ch){
+          gTop.addEventListener("mouseenter", function(){
+            if(animTimer) return;
+            activePair = mi;
+            var pw = PLACE_SHORT[mi] ? ("（" + PLACE_SHORT[mi] + "）") : "";
+            hintEl.innerHTML = "<b>x[" + mi + "] = s[" + sk + "] - '0'</b>：字符'" + ch + "'减掉'0'变成真数字<b>" + ch + "</b>，放进" + mi + "号格" + pw;
+            renderIo();
+          });
+          gTop.addEventListener("mouseleave", function(){
+            if(animTimer) return;
+            activePair = -1;
+            hintEl.innerHTML = "把鼠标放到任意格子上，就能看到<code class=\"inline\">s[len-i]-'0'</code>是怎么一对一搬过去的";
+            renderIo();
+          });
+        })(mappedI, k, raw[k]);
+      }
+
+
+      mk("rect", {
+        x: botStartX, y: yBot, width: lenBoxW, height: cellH, rx: 2,
+        fill: "rgba(15,131,64,.11)", stroke: "#0F8340", "stroke-width": filledCount === 0 ? "2.4" : "1.6"
+      }, svg);
+      mk("text", {
+        x: botStartX + lenBoxW / 2, y: yBot + 25, "text-anchor": "middle",
+        "font-family": "JetBrains Mono,monospace", "font-size": "16", fill: "#0F8340", "font-weight": "600"
+      }, svg).textContent = String(n);
+      mk("text", {
+        x: botStartX + lenBoxW / 2, y: yBot + cellH + 14, "text-anchor": "middle",
+        "font-family": "Noto Sans SC,sans-serif", "font-size": "10", fill: "#0F8340", "font-weight": "700"
+      }, svg).textContent = "x[0]长度=" + n;
+
+
+      var bubbleInfo = null;
+      for(var i = 1; i <= n; i++){
+        var bx = vecStartX + (i - 1) * (cellW + gap);
+        var bCx = bx + cellW / 2;
+        var srcIdx = n - i;
+        var srcCx = topCenters[srcIdx];
+        var isHi2 = (activePair === i);
+        var visible = (filledCount === -1 || i <= filledCount);
+
+        if(visible){
+          var y1 = yTop + cellH + 17, y2 = yBot - 3, midY = (y1 + y2) / 2;
+          mk("path", {
+            d: "M" + srcCx + " " + y1 + " C" + srcCx + " " + midY + " " + bCx + " " + midY + " " + bCx + " " + y2,
+            fill: "none",
+            stroke: isHi2 ? "#C0321F" : "#1D50C8",
+            "stroke-width": isHi2 ? "2.3" : "1.2",
+            opacity: isHi2 ? "0.95" : (activePair === -1 ? "0.42" : "0.14")
+          }, svg);
+          if(isHi2){
+            bubbleInfo = {x: (srcCx + bCx) / 2, y: midY, text: "s[" + srcIdx + "]-'0' = " + raw[srcIdx]};
+          }
+        }
+
+        var gBot = mk("g", {style: "cursor:pointer"}, svg);
+        mk("rect", {
+          x: bx, y: yBot, width: cellW, height: cellH, rx: 2,
+          fill: isHi2 ? "rgba(192,50,31,.11)" : (visible ? "#FFFFFF" : "rgba(255,255,255,.45)"),
+          stroke: isHi2 ? "#C0321F" : (visible ? "#1D50C8" : "#DADCD4"),
+          "stroke-width": isHi2 ? "2.2" : "1.3",
+          "stroke-dasharray": visible ? "" : "3 3"
+        }, gBot);
+        if(visible){
+          mk("text", {
+            x: bCx, y: yBot + 25, "text-anchor": "middle",
+            "font-family": "JetBrains Mono,monospace", "font-size": "16",
+            fill: isHi2 ? "#C0321F" : "#1D50C8", "font-weight": "600"
+          }, gBot).textContent = raw[srcIdx];
+        }
+        mk("text", {
+          x: bCx, y: yBot + cellH + 14, "text-anchor": "middle",
+          "font-family": "Noto Sans SC,sans-serif", "font-size": "9.8",
+          fill: isHi2 ? "#C0321F" : "#525853"
+        }, gBot).textContent = i + "号·" + (PLACE_SHORT[i] || "位");
+
+        (function(mi, sk, ch){
+          gBot.addEventListener("mouseenter", function(){
+            if(animTimer) return;
+            activePair = mi;
+            var pw = PLACE_SHORT[mi] ? ("（" + PLACE_SHORT[mi] + "）") : "";
+            hintEl.innerHTML = "<b>x[" + mi + "] = s[" + sk + "] - '0'</b>：字符'" + ch + "'减掉'0'变成真数字<b>" + ch + "</b>，放进" + mi + "号格" + pw;
+            renderIo();
+          });
+          gBot.addEventListener("mouseleave", function(){
+            if(animTimer) return;
+            activePair = -1;
+            hintEl.innerHTML = "把鼠标放到任意格子上，就能看到<code class=\"inline\">s[len-i]-'0'</code>是怎么一对一搬过去的";
+            renderIo();
+          });
+        })(i, srcIdx, raw[srcIdx]);
+      }
+
+
+      if(bubbleInfo){
+        var bw = 132, bh = 23;
+        var bbx = Math.max(10, Math.min(W - bw - 10, bubbleInfo.x - bw / 2));
+        var bby = bubbleInfo.y - bh / 2;
+        mk("rect", {
+          x: bbx, y: bby, width: bw, height: bh, rx: 2,
+          fill: "#FFFFFF", stroke: "#C0321F", "stroke-width": "1.5"
+        }, svg);
+        mk("text", {
+          x: bbx + bw / 2, y: bby + 15.5, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "11", fill: "#C0321F", "font-weight": "600"
+        }, svg).textContent = bubbleInfo.text;
+      }
+    }
+
+    btnScan.addEventListener("click", function(){
+      stopAnim();
+      var raw = getClean(), n = raw.length;
+      btnScan.classList.add("active");
+      outEl.textContent = "搬运中…";
+      var cur = 0;
+      filledCount = 0;
+      activePair = -1;
+      hintEl.innerHTML = "第0步：先把字符串长度<b>" + n + "</b>记进0号格<b>x[0]</b>";
+      renderIo();
+
+      animTimer = setInterval(function(){
+        cur++;
+        if(cur > n){
+          stopAnim();
+          filledCount = -1;
+          activePair = -1;
+          outEl.textContent = raw;
+          hintEl.textContent = "scan()完成！所有字符都减掉'0'变成真数字，倒着排进数组啦。";
+          renderIo();
+          return;
+        }
+        filledCount = cur;
+        activePair = cur;
+        var sk = n - cur;
+        var ch = raw[sk];
+        var pw = PLACE_SHORT[cur] ? ("（" + PLACE_SHORT[cur] + "）") : "";
+        hintEl.innerHTML = "i=" + cur + "：把<b>s[" + sk + "]='" + ch + "'</b>减掉'0'变成数字<b>" + ch + "</b>，放进<b>x[" + cur + "]" + pw + "</b>";
+        renderIo();
+      }, reduce ? 120 : 520);
+    });
+
+    btnPrint.addEventListener("click", function(){
+      stopAnim();
+      var raw = getClean(), n = raw.length;
+      btnPrint.classList.add("active");
+      filledCount = -1;
+      printedChars = "";
+      outEl.textContent = "";
+      var cur = n;
+
+      function stepPrint(){
+        if(cur < 1){
+          stopAnim();
+          activePair = -1;
+          hintEl.textContent = "print()完成！从x[0]倒着扫回1号格，正好拼出正常顺序的数字。";
+          renderIo();
+          return;
+        }
+        activePair = cur;
+        var ch = raw[n - cur];
+        printedChars += ch;
+        outEl.textContent = printedChars;
+        hintEl.innerHTML = "倒着输出：打印<b>x[" + cur + "] = " + ch + "</b>，屏幕拼出" + printedChars;
+        renderIo();
+        cur--;
+      }
+
+      stepPrint();
+      animTimer = setInterval(stepPrint, reduce ? 120 : 520);
+    });
+
+    ioChips.forEach(function(btn){
+      btn.addEventListener("click", function(){
+        stopAnim();
+        ioChips.forEach(function(b){ b.classList.remove("active"); });
+        btn.classList.add("active");
+        input.value = btn.getAttribute("data-io");
+        filledCount = -1;
+        activePair = -1;
+        outEl.textContent = getClean();
+        renderIo();
+      });
+    });
+
+    input.addEventListener("input", function(){
+      stopAnim();
+      ioChips.forEach(function(b){ b.classList.remove("active"); });
+      filledCount = -1;
+      activePair = -1;
+      outEl.textContent = getClean();
+      renderIo();
+    });
+
+    renderIo();
+  })();
+
+  
+
+
+  (function initLab(){
+    var modeTabs = document.querySelectorAll(".mode-tab");
+    var inA = document.getElementById("inA");
+    var inB = document.getElementById("inB");
+    var opSym = document.getElementById("opSym");
+    var btnApply = document.getElementById("btnApply");
+    var presetBar = document.getElementById("presetBar");
+    var inputErr = document.getElementById("inputErr");
+    var labSubTitle = document.getElementById("labSubTitle");
+    var stagePhase = document.getElementById("stagePhase");
+    var carryPill = document.getElementById("carryPill");
+    var labSvg = document.getElementById("labSvg");
+    var explainBox = document.getElementById("explainBox");
+    var explainTxt = document.getElementById("explainTxt");
+    var liveCodeBox = document.getElementById("liveCodeBox");
+    var btnPlay = document.getElementById("btnPlay");
+    var btnStep = document.getElementById("btnStep");
+    var btnReset = document.getElementById("btnReset");
+    var speedBtns = document.querySelectorAll(".speed-seg button");
+    var labStatus = document.getElementById("labStatus");
+    var labStats = document.getElementById("labStats");
+    var stAns = document.getElementById("stAns");
+    var stLen = document.getElementById("stLen");
+    var stCarries = document.getElementById("stCarries");
+    var stConcl = document.getElementById("stConcl");
+
+    var PLACE_NAMES = ["", "个位", "十位", "百位", "千位", "万位", "十万", "百万", "千万", "亿位", "十亿", "百亿", "千亿", "万亿"];
+    function placeTitle(i){ return PLACE_NAMES[i] || ("第" + i + "位"); }
+    function placeWord(i){ return PLACE_NAMES[i] ? ("第" + i + "位（" + PLACE_NAMES[i] + "）") : ("第" + i + "位"); }
+
+    var CODE_LINES = {
+      add: [
+        "int t=0;",
+        "c[0]=max(a[0],b[0]);",
+        "for(int i=1;i<=c[0];i++){",
+        "    c[i]=a[i]+b[i]+t;",
+        "    t=c[i]/10;  c[i]%=10;",
+        "}",
+        "if(t) c[++c[0]]=t;",
+        "print(c);"
+      ],
+      mul: [
+        "ans[0]=a[0]+b[0];",
+        "for(int i=1;i<=b[0];i++)",
+        "  for(int j=1;j<=a[0];j++){",
+        "    ans[i+j-1]+=a[j]*b[i];",
+        "    if(ans[i+j-1]>=10){",
+        "      ans[i+j]+=ans[i+j-1]/10;",
+        "      ans[i+j-1]%=10;",
+        "    }",
+        "  }",
+        "while(ans[ans[0]]==0&&ans[0]>1) ans[0]--;",
+        "print(ans);"
+      ]
+    };
+
+    var MODE_META = {
+      add: {
+        sym: "+",
+        sub: "从1号格（个位）开始逐位相加，满10就把进位传给下一格",
+        defA: "999", defB: "1", maxLen: 12,
+        presets: [
+          {label: "999 + 1", a: "999", b: "1"},
+          {label: "1234 + 5678", a: "1234", b: "5678"},
+          {label: "99999 + 99999", a: "99999", b: "99999"},
+          {label: "0 + 0", a: "0", b: "0"}
+        ]
+      },
+      mul: {
+        sym: "×",
+        sub: "按i=1..b[0]、j=1..a[0]把a[j]*b[i]放进i+j-1号格，满10立刻进位",
+        defA: "123", defB: "45", maxLen: 6,
+        presets: [
+          {label: "123 × 45", a: "123", b: "45"},
+          {label: "99 × 99", a: "99", b: "99"},
+          {label: "1234 × 0", a: "1234", b: "0"},
+          {label: "999 × 999", a: "999", b: "999"}
+        ]
+      }
+    };
+
+    var state = {
+      mode: "add", aStr: "999", bStr: "1",
+      steps: [], idx: 0, playing: false, timer: null, speed: 680
+    };
+
+    function cleanNum(s){
+      s = String(s || "").trim();
+      if(!/^\d+$/.test(s)) return null;
+      s = s.replace(/^0+/, "");
+      return s === "" ? "0" : s;
+    }
+
+    function toArr1(s){
+      var a = [s.length];
+      for(var i = 1; i <= s.length; i++){
+        a[i] = Number(s.charAt(s.length - i));
+      }
+      return a;
+    }
+
+    function stopPlay(){
+      state.playing = false;
+      if(state.timer){ clearTimeout(state.timer); state.timer = null; }
+      btnPlay.textContent = (state.idx >= state.steps.length - 1 && state.steps.length > 1) ? "再看一遍" : "播放";
+    }
+
+    
+    function buildAddTrace(aStr, bStr){
+      var a = toArr1(aStr), b = toArr1(bStr);
+      var initLen = Math.max(a[0], b[0]);
+      var maxSlots = initLen + 1;
+      var c = [initLen];
+      var carries = {};
+      var carryCount = 0;
+      var steps = [];
+
+      steps.push({
+        kind: "init", a: a, b: b, c: [initLen], maxSlots: maxSlots,
+        carries: {}, activeIdx: -1, carryArcFrom: -1, regT: 0, regHot: false, tone: "",
+        hiLines: [0, 1], hiTone: "active",
+        phase: "准备就绪· a[0]=" + a[0] + "，b[0]=" + b[0],
+        explain: "两个数已倒着放进格子，1号格对齐个位。先把手里进位t设为0，结果长度c[0]先按较长的数设为" + initLen + "。"
+      });
+
+      var t = 0;
+      for(var i = 1; i <= initLen; i++){
+        var da = i <= a[0] ? a[i] : 0;
+        var db = i <= b[0] ? b[i] : 0;
+        var prevT = t;
+        var sum = da + db + prevT;
+        var digit = sum % 10;
+        var nextT = Math.floor(sum / 10);
+        c[i] = digit;
+        if(nextT > 0){ carries[i + 1] = nextT; carryCount++; }
+
+        var msg = "算" +placeWord(i)+ "：" + da + "+" + db + (prevT > 0 ? ("+手里进位" + prevT) : "") + "=" + sum + "。";
+        msg += (nextT > 0)
+          ? ("满10啦！格子留下个位" + digit + "，新进位t=" +nextT+ "加入下一格！")
+          : ("没满10，格子填上" + digit + "，手里进位变回0。");
+
+        steps.push({
+          kind: "step", a: a, b: b, c: c.slice(), maxSlots: maxSlots,
+          carries: Object.assign({}, carries),
+          activeIdx: i, carryArcFrom: nextT > 0 ? i : -1,
+          regT: nextT, regHot: nextT > 0, tone: nextT > 0 ? "is-red" : "",
+          hiLines: [3, 4], hiTone: nextT > 0 ? "active-red" : "active",
+          phase: "正在算" + placeWord(i),
+          explain: msg
+        });
+        t = nextT;
+      }
+
+      if(t > 0){
+        c[0] = initLen + 1;
+        c[c[0]] = t;
+        steps.push({
+          kind: "expand", a: a, b: b, c: c.slice(), maxSlots: maxSlots,
+          carries: Object.assign({}, carries),
+          activeIdx: c[0], carryArcFrom: -1, lenChanged: true,
+          regT: t, regHot: true, tone: "is-red",
+          hiLines: [6], hiTone: "active-red",
+          phase: "最高位多长出一格· c[0]变成" + c[0],
+          explain: "全部扫完后手里还攥着进位" +t+ "！直接在最高位多长出一格c[" +c[0]+ "]=" +t+ "，顺手把0号格长度加1变成" +c[0]+ "。"
+        });
+      }
+
+      var resStr = "";
+      for(var p = c[0]; p >= 1; p--) resStr += String(c[p]);
+      steps.push({
+        kind: "done", a: a, b: b, c: c.slice(), maxSlots: maxSlots,
+        carries: Object.assign({}, carries),
+        activeIdx: -1, carryArcFrom: -1, regT: 0, regHot: false, tone: "is-green",
+        hiLines: [7], hiTone: "active-green",
+        resStr: resStr, carryCount: carryCount,
+        concl: "倒着存的好处：个位天生对齐，算到最高位进位时直接往尾巴上长出一格就行，不用把前面的数字整体搬家。",
+        phase: "从c[" +c[0]+ "]倒着读到c[1]",
+        explain: "Done！" +aStr+ "+" +bStr+ "=" +resStr+ "，一共" +c[0]+ "位，中间发生了" +carryCount+ "次进位。"
+      });
+      return steps;
+    }
+
+    
+    function buildMulTrace(aStr, bStr){
+      var a = toArr1(aStr), b = toArr1(bStr);
+      var initLen = a[0] + b[0];
+      var ans = new Array(initLen + 1).fill(0);
+      ans[0] = initLen;
+      var carryCount = 0;
+      var steps = [];
+
+      steps.push({
+        kind: "init", a: a, b: b, ans: ans.slice(), maxSlots: initLen,
+        hiB: -1, hiA: -1, hiAns: -1, carryFrom: -1, carryVal: 0, prodVal: null,
+        trimmedFrom: -1, regT: 0, regHot: false, tone: "",
+        hiLines: [0], hiTone: "active",
+        phase: "预设最多" + initLen + "位",
+        explain: "两数相乘的位数最多是两数位数之和（" +a[0]+ "+" +b[0]+ "=" +initLen+ "位），先把ans[0]设为" + initLen + "，准备按顺序逐位相乘。"
+      });
+
+      for(var i = 1; i <= b[0]; i++){
+        for(var j = 1; j <= a[0]; j++){
+          var pos = i + j - 1;
+          var prod = a[j] * b[i];
+          var oldVal = ans[pos];
+          ans[pos] += prod;
+
+          steps.push({
+            kind: "accum", a: a, b: b, ans: ans.slice(), maxSlots: initLen,
+            hiB: i, hiA: j, hiAns: pos, carryFrom: -1, carryVal: 0, prodVal: prod,
+            trimmedFrom: -1, regT: ans[pos] >= 10 ? Math.floor(ans[pos] / 10) : 0,
+            regHot: ans[pos] >= 10, tone: ans[pos] >= 10 ? "is-red" : "",
+            hiLines: [3], hiTone: "active",
+            phase: "b[" + i + "] × a[" + j + "] →落点i+j-1 = " + i + "+" + j + "-1 = " + pos,
+            explain: "拿b[" + i + "](" + b[i] + ")乘a[" + j + "](" + a[j] + ")得" + prod + "，累加到ans[" + pos + "]：" + oldVal + "+" + prod + "=" + ans[pos] + (ans[pos] >= 10 ? "（满10了，马上往左进位！）" : "（没满10，不用进位）。")
+          });
+
+          if(ans[pos] >= 10){
+            var cVal = Math.floor(ans[pos] / 10);
+            var rem = ans[pos] % 10;
+            ans[pos + 1] += cVal;
+            ans[pos] = rem;
+            carryCount++;
+
+            steps.push({
+              kind: "carry", a: a, b: b, ans: ans.slice(), maxSlots: initLen,
+              hiB: i, hiA: j, hiAns: pos, carryFrom: pos, carryVal: cVal, prodVal: null,
+              trimmedFrom: -1, regT: cVal, regHot: true, tone: "is-red",
+              hiLines: [5, 6], hiTone: "active-red",
+              phase: "满10进位·向左推入ans[" + (pos + 1) + "]",
+              explain: "ans[" + pos + "]满10！把进位" + cVal + "推给左边的ans[" + (pos + 1) + "]（它现在变成" + ans[pos + 1] + "），ans[" + pos + "]自己留下个位" + rem + "。"
+            });
+          }
+        }
+      }
+
+      var finalLen = ans[0];
+      while(finalLen > 1 && ans[finalLen] === 0) finalLen--;
+      if(finalLen < ans[0]){
+        var shrunk = ans.slice();
+        shrunk[0] = finalLen;
+        var isZeroCase = (finalLen === 1 && ans[1] === 0);
+        steps.push({
+          kind: "trim", a: a, b: b, ans: shrunk, maxSlots: initLen,
+          hiB: -1, hiA: -1, hiAns: -1, carryFrom: -1, carryVal: 0, prodVal: null,
+          trimmedFrom: finalLen + 1, lenChanged: true, regT: 0, regHot: true, tone: "is-red",
+          hiLines: [9], hiTone: "active-red",
+          phase: "砍掉多余前导0 · ans[0]从" + ans[0] + "减到" + finalLen,
+          explain: isZeroCase
+            ? ("一路把多余的" + (ans[0] - 1) + "个前导0全砍掉！幸亏写了ans[0]>1，稳稳保住了最后1格里的0，不会变成空白。")
+            : ("最高位多出" + (ans[0] - finalLen) + "个0，用红色虚线划掉，把0号格长度更新为" + finalLen + "。")
+        });
+      }
+
+      var resStr = "";
+      for(var p = finalLen; p >= 1; p--) resStr += String(ans[p]);
+      var doneAns = ans.slice();
+      doneAns[0] = finalLen;
+
+      steps.push({
+        kind: "done", a: a, b: b, ans: doneAns, maxSlots: initLen,
+        hiB: -1, hiA: -1, hiAns: -1, carryFrom: -1, carryVal: 0, prodVal: null,
+        trimmedFrom: finalLen < ans[0] ? finalLen + 1 : -1,
+        regT: 0, regHot: false, tone: "is-green",
+        hiLines: [10], hiTone: "active-green",
+        resStr: resStr, carryCount: carryCount,
+        concl: "高精乘核心就两句话：a[j]*b[i]放进ans[i+j-1]并边乘边进位；全部乘完后从高位砍掉多余的0（保底留1位）。",
+        phase: "演示完成·从ans[" + finalLen + "]倒着读到ans[1]",
+        explain: "全部算完啦！" + aStr + "×" + bStr + "=" + resStr + "，一共" + finalLen + "位，共进位" + carryCount + "次。"
+      });
+      return steps;
+    }
+
+    function drawLenBox(svg, x, y, w, h, val, highlight){
+      mk("rect", {
+        x: x, y: y, width: w, height: h, rx: 2,
+        fill: highlight ? "rgba(192,50,31,.12)" : "rgba(15,131,64,.10)",
+        stroke: highlight ? "#C0321F" : "#0F8340",
+        "stroke-width": highlight ? "2" : "1.4"
+      }, svg);
+      mk("text", {
+        x: x + w / 2, y: y + 27, "text-anchor": "middle",
+        "font-family": "JetBrains Mono,monospace", "font-size": "17",
+        fill: highlight ? "#C0321F" : "#0F8340", "font-weight": "600"
+      }, svg).textContent = String(val);
+    }
+
+    
+    function renderAdd(step){
+      var slots = step.maxSlots;
+      var cellW = slots > 9 ? 46 : (slots > 7 ? 52 : 60);
+      var cellH = 44;
+      var gap = slots > 9 ? 5 : (slots > 7 ? 6 : 9);
+      var lenBoxW = 54, sepGap = 20;
+      var digitsW = slots * (cellW + gap) - gap;
+      var totalW = lenBoxW + sepGap + digitsW;
+      var W = Math.max(640, totalW + 104);
+      var H = 304;
+      var lenX = (W - totalW) / 2 + 16;
+      var digitStartX = lenX + lenBoxW + sepGap;
+
+      labSvg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      labSvg.innerHTML = "";
+
+      function idxX(i){ return digitStartX + (slots - i) * (cellW + gap); }
+      var yPlace = 18, ySub = 33, yA = 68, yB = 126, yLine = 184, yC = 200;
+
+      mk("text", {
+        x: lenX + lenBoxW / 2, y: yPlace, "text-anchor": "middle",
+        "font-family": "Noto Sans SC,sans-serif", "font-size": "10.5", fill: "#0F8340", "font-weight": "700"
+      }, labSvg).textContent = "长度";
+      mk("text", {
+        x: lenX + lenBoxW / 2, y: ySub, "text-anchor": "middle",
+        "font-family": "JetBrains Mono,monospace", "font-size": "10", fill: "#0F8340"
+      }, labSvg).textContent = "[0]";
+
+      mk("line", {
+        x1: lenX + lenBoxW + sepGap / 2, y1: yA - 8,
+        x2: lenX + lenBoxW + sepGap / 2, y2: yC + cellH + 16,
+        stroke: "#DADCD4", "stroke-width": "1.2", "stroke-dasharray": "3 3"
+      }, labSvg);
+
+      for(var c = 1; c <= slots; c++){
+        var isColAct = (c === step.activeIdx);
+        mk("text", {
+          x: idxX(c) + cellW / 2, y: yPlace, "text-anchor": "middle",
+          "font-family": "Noto Sans SC,sans-serif", "font-size": slots > 9 ? "9.5" : "10.5",
+          fill: isColAct ? "#0F8340" : "#525853", "font-weight": isColAct ? "700" : "400"
+        }, labSvg).textContent = placeTitle(c);
+        mk("text", {
+          x: idxX(c) + cellW / 2, y: ySub, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "9.8",
+          fill: isColAct ? "#0F8340" : "#6D736E"
+        }, labSvg).textContent = "[" + c + "]";
+      }
+
+      mk("text", {x: lenX - 12, y: yA + 27, "text-anchor": "end", "font-family": "JetBrains Mono,monospace", "font-size": "13", fill: "#525853"}, labSvg).textContent = "a[]";
+      mk("text", {x: lenX - 36, y: yB + 28, "text-anchor": "end", "font-family": "JetBrains Mono,monospace", "font-size": "19", fill: "#1D50C8", "font-weight": "600"}, labSvg).textContent = "+";
+      mk("text", {x: lenX - 12, y: yB + 27, "text-anchor": "end", "font-family": "JetBrains Mono,monospace", "font-size": "13", fill: "#525853"}, labSvg).textContent = "b[]";
+      mk("text", {x: lenX - 12, y: yC + 27, "text-anchor": "end", "font-family": "JetBrains Mono,monospace", "font-size": "13", fill: "#1D50C8", "font-weight": "600"}, labSvg).textContent = "c[]";
+
+      drawLenBox(labSvg, lenX, yA, lenBoxW, cellH, step.a[0], false);
+      drawLenBox(labSvg, lenX, yB, lenBoxW, cellH, step.b[0], false);
+      drawLenBox(labSvg, lenX, yC, lenBoxW, cellH, step.c[0], !!step.lenChanged);
+
+      for(var i = 1; i <= slots; i++){
+        var x = idxX(i);
+        var isAct = (i === step.activeIdx);
+        var hasA = i <= step.a[0];
+        var hasB = i <= step.b[0];
+
+        if(hasA || isAct){
+          mk("rect", {
+            x: x, y: yA, width: cellW, height: cellH, rx: 2,
+            fill: isAct ? "rgba(15,131,64,.12)" : (hasA ? "#FFFFFF" : "transparent"),
+            stroke: isAct ? "#0F8340" : (hasA ? "#C9CCC3" : "#E4E6DE"),
+            "stroke-width": isAct ? "2.1" : "1.2",
+            "stroke-dasharray": hasA ? "" : "3 3"
+          }, labSvg);
+          mk("text", {
+            x: x + cellW / 2, y: yA + 28, "text-anchor": "middle",
+            "font-family": "JetBrains Mono,monospace", "font-size": "18",
+            fill: hasA ? (isAct ? "#0F8340" : "#16181A") : "#AEB3AC",
+            "font-weight": isAct ? "600" : "400"
+          }, labSvg).textContent = hasA ? String(step.a[i]) : "0";
+        }
+
+        if(hasB || (isAct && i <= Math.max(step.a[0], step.b[0]))){
+          mk("rect", {
+            x: x, y: yB, width: cellW, height: cellH, rx: 2,
+            fill: isAct ? "rgba(15,131,64,.12)" : (hasB ? "#FFFFFF" : "transparent"),
+            stroke: isAct ? "#0F8340" : (hasB ? "#C9CCC3" : "#E4E6DE"),
+            "stroke-width": isAct ? "2.1" : "1.2",
+            "stroke-dasharray": hasB ? "" : "3 3"
+          }, labSvg);
+          mk("text", {
+            x: x + cellW / 2, y: yB + 28, "text-anchor": "middle",
+            "font-family": "JetBrains Mono,monospace", "font-size": "18",
+            fill: hasB ? (isAct ? "#0F8340" : "#16181A") : "#AEB3AC",
+            "font-weight": isAct ? "600" : "400"
+          }, labSvg).textContent = hasB ? String(step.b[i]) : "0";
+        }
+
+        if(step.carries[i]){
+          mk("text", {
+            x: x + cellW / 2, y: yA - 7, "text-anchor": "middle",
+            "font-family": "JetBrains Mono,monospace", "font-size": "10.5", fill: "#C0321F", "font-weight": "600"
+          }, labSvg).textContent = "+进" + step.carries[i];
+        }
+      }
+
+      if(step.carryArcFrom >= 1 && step.carryArcFrom < slots){
+        var fx = idxX(step.carryArcFrom) + cellW / 2;
+        var tx = idxX(step.carryArcFrom + 1) + cellW / 2;
+        var mx = (fx + tx) / 2;
+        mk("path", {
+          d: "M" + fx + " " + (yA - 2) + " Q" + mx + " " + (yA - 36) + " " + tx + " " + (yA - 18),
+          fill: "none", stroke: "#C0321F", "stroke-width": "2.1", "stroke-linecap": "round"
+        }, labSvg);
+        mk("polygon", {
+          points: (tx - 4) + "," + (yA - 22) + " " + (tx + 5) + "," + (yA - 22) + " " + tx + "," + (yA - 13),
+          fill: "#C0321F"
+        }, labSvg);
+      }
+
+      mk("line", {
+        x1: lenX - 40, y1: yLine, x2: digitStartX + digitsW + 8, y2: yLine,
+        stroke: "#16181A", "stroke-width": "2"
+      }, labSvg);
+
+      for(var r = 1; r <= slots; r++){
+        var rx = idxX(r);
+        var hasC = typeof step.c[r] === "number";
+        var isCur = (r === step.activeIdx);
+        mk("rect", {
+          x: rx, y: yC, width: cellW, height: cellH, rx: 2,
+          fill: isCur ? "rgba(29,80,200,.14)" : (hasC ? "#FFFFFF" : "rgba(255,255,255,.45)"),
+          stroke: hasC || isCur ? "#1D50C8" : "#DADCD4",
+          "stroke-width": isCur ? "2.3" : "1.3",
+          "stroke-dasharray": hasC ? "" : "3 3"
+        }, labSvg);
+        if(hasC){
+          mk("text", {
+            x: rx + cellW / 2, y: yC + 28, "text-anchor": "middle",
+            "font-family": "JetBrains Mono,monospace", "font-size": "18",
+            fill: "#1D50C8", "font-weight": "600"
+          }, labSvg).textContent = String(step.c[r]);
+        }
+        mk("text", {
+          x: rx + cellW / 2, y: yC + cellH + 17, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "10",
+          fill: isCur ? "#1D50C8" : "#6D736E"
+        }, labSvg).textContent = "c[" + r + "]";
+      }
+    }
+
+    
+    function renderMul(step){
+      var slots = step.maxSlots;
+      var cellW = slots > 9 ? 46 : (slots > 7 ? 52 : 60);
+      var cellH = 44;
+      var gap = slots > 9 ? 5 : (slots > 7 ? 6 : 9);
+      var lenBoxW = 54, sepGap = 20;
+      var digitsW = slots * (cellW + gap) - gap;
+      var totalW = lenBoxW + sepGap + digitsW;
+      var W = Math.max(660, totalW + 104);
+      var H = 356;
+      var lenX = (W - totalW) / 2 + 16;
+      var digitStartX = lenX + lenBoxW + sepGap;
+
+      labSvg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      labSvg.innerHTML = "";
+
+      function idxX(i){ return digitStartX + (slots - i) * (cellW + gap); }
+      var yPlace = 18, ySub = 33, yA = 48, yB = 112, yC = 238;
+
+      mk("text", {
+        x: lenX + lenBoxW / 2, y: yPlace, "text-anchor": "middle",
+        "font-family": "Noto Sans SC,sans-serif", "font-size": "10.5", fill: "#0F8340", "font-weight": "700"
+      }, labSvg).textContent = "长度";
+      mk("text", {
+        x: lenX + lenBoxW / 2, y: ySub, "text-anchor": "middle",
+        "font-family": "JetBrains Mono,monospace", "font-size": "10", fill: "#0F8340"
+      }, labSvg).textContent = "[0]";
+
+      for(var col = 1; col <= slots; col++){
+        mk("text", {
+          x: idxX(col) + cellW / 2, y: yPlace, "text-anchor": "middle",
+          "font-family": "Noto Sans SC,sans-serif", "font-size": slots > 9 ? "9.5" : "10.5",
+          fill: (col === step.hiAns) ? "#1D50C8" : "#525853",
+          "font-weight": (col === step.hiAns) ? "700" : "400"
+        }, labSvg).textContent = placeTitle(col);
+        mk("text", {
+          x: idxX(col) + cellW / 2, y: ySub, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "9.8",
+          fill: (col === step.hiAns) ? "#1D50C8" : "#6D736E"
+        }, labSvg).textContent = "[" + col + "]";
+      }
+
+      mk("text", {x: lenX - 12, y: yA + 27, "text-anchor": "end", "font-family": "JetBrains Mono,monospace", "font-size": "13", fill: "#525853"}, labSvg).textContent = "a[]";
+      mk("text", {x: lenX - 36, y: yB + 28, "text-anchor": "end", "font-family": "JetBrains Mono,monospace", "font-size": "19", fill: "#1D50C8", "font-weight": "600"}, labSvg).textContent = "×";
+      mk("text", {x: lenX - 12, y: yB + 27, "text-anchor": "end", "font-family": "JetBrains Mono,monospace", "font-size": "13", fill: "#525853"}, labSvg).textContent = "b[]";
+      mk("text", {x: lenX - 12, y: yC + 27, "text-anchor": "end", "font-family": "JetBrains Mono,monospace", "font-size": "13", fill: "#1D50C8", "font-weight": "600"}, labSvg).textContent = "ans[]";
+
+      mk("line", {
+        x1: lenX + lenBoxW + sepGap / 2, y1: yA - 6,
+        x2: lenX + lenBoxW + sepGap / 2, y2: yC + cellH + 18,
+        stroke: "#DADCD4", "stroke-width": "1.2", "stroke-dasharray": "3 3"
+      }, labSvg);
+
+      drawLenBox(labSvg, lenX, yA, lenBoxW, cellH, step.a[0], false);
+      drawLenBox(labSvg, lenX, yB, lenBoxW, cellH, step.b[0], false);
+      drawLenBox(labSvg, lenX, yC, lenBoxW, cellH, step.ans[0], !!step.lenChanged);
+
+
+      for(var j = 1; j <= step.a[0]; j++){
+        var xa = idxX(j);
+        var actA = (j === step.hiA);
+        mk("rect", {
+          x: xa, y: yA, width: cellW, height: cellH, rx: 2,
+          fill: actA ? "rgba(29,80,200,.13)" : "#FFFFFF",
+          stroke: actA ? "#1D50C8" : "#C9CCC3", "stroke-width": actA ? "2.2" : "1.2"
+        }, labSvg);
+        mk("text", {
+          x: xa + cellW / 2, y: yA + 28, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "18",
+          fill: actA ? "#1D50C8" : "#16181A", "font-weight": actA ? "600" : "400"
+        }, labSvg).textContent = String(step.a[j]);
+        mk("text", {
+          x: xa + cellW / 2, y: yA + cellH + 12, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "9.5",
+          fill: actA ? "#1D50C8" : "#6D736E"
+        }, labSvg).textContent = "a[" + j + "]";
+      }
+
+
+      for(var i = 1; i <= step.b[0]; i++){
+        var xb = idxX(i);
+        var actB = (i === step.hiB);
+        mk("rect", {
+          x: xb, y: yB, width: cellW, height: cellH, rx: 2,
+          fill: actB ? "rgba(15,131,64,.14)" : "#FFFFFF",
+          stroke: actB ? "#0F8340" : "#C9CCC3", "stroke-width": actB ? "2.2" : "1.2"
+        }, labSvg);
+        mk("text", {
+          x: xb + cellW / 2, y: yB + 28, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "18",
+          fill: actB ? "#0F8340" : "#16181A", "font-weight": actB ? "600" : "400"
+        }, labSvg).textContent = String(step.b[i]);
+        mk("text", {
+          x: xb + cellW / 2, y: yB + cellH + 13, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "9.5",
+          fill: actB ? "#0F8340" : "#6D736E"
+        }, labSvg).textContent = "b[" + i + "]";
+      }
+
+      mk("line", {
+        x1: digitStartX - 8, y1: 176, x2: digitStartX + digitsW + 8, y2: 176,
+        stroke: "#DADCD4", "stroke-width": "1.2", "stroke-dasharray": "4 4"
+      }, labSvg);
+
+
+      if(step.kind === "accum" && step.hiA > 0 && step.hiB > 0 && step.hiAns > 0){
+        var ax = idxX(step.hiA) + cellW / 2;
+        var bx = idxX(step.hiB) + cellW / 2;
+        var cx = idxX(step.hiAns) + cellW / 2;
+        var meetY = 198;
+
+        mk("path", {
+          d: "M" + (ax + 12) + " " + (yA + cellH + 12) + " C" + (ax + 12) + " " + (meetY - 12) + " " + cx + " " + (meetY - 22) + " " + cx + " " + meetY,
+          fill: "none", stroke: "#1D50C8", "stroke-width": "1.7", "stroke-dasharray": "4 3"
+        }, labSvg);
+        mk("path", {
+          d: "M" + bx + " " + (yB + cellH + 15) + " Q" + ((bx + cx) / 2) + " " + meetY + " " + cx + " " + meetY,
+          fill: "none", stroke: "#0F8340", "stroke-width": "1.8"
+        }, labSvg);
+        mk("line", {x1: cx, y1: meetY, x2: cx, y2: yC - 5, stroke: "#1D50C8", "stroke-width": "2.2"}, labSvg);
+        mk("polygon", {
+          points: (cx - 5) + "," + (yC - 9) + " " + (cx + 5) + "," + (yC - 9) + " " + cx + "," + (yC - 1),
+          fill: "#1D50C8"
+        }, labSvg);
+
+        var pillW = 132;
+        var pillX = Math.max(digitStartX - 6, Math.min(digitStartX + digitsW - pillW + 6, cx - pillW / 2));
+        mk("rect", {
+          x: pillX, y: meetY - 11, width: pillW, height: 22, rx: 2,
+          fill: "#FFF8E6", stroke: "#B57900", "stroke-width": "1.3"
+        }, labSvg);
+        mk("text", {
+          x: pillX + pillW / 2, y: meetY + 4, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "10.5", fill: "#8A5B00", "font-weight": "600"
+        }, labSvg).textContent = "i+j-1=" + step.hiAns + " (+" + step.prodVal + ")";
+      }
+
+
+      if(step.carryFrom > 0 && step.carryFrom < slots){
+        var fx = idxX(step.carryFrom) + cellW / 2;
+        var tx = idxX(step.carryFrom + 1) + cellW / 2;
+        var mx = (fx + tx) / 2;
+        mk("path", {
+          d: "M" + fx + " " + (yC - 3) + " Q" + mx + " " + (yC - 48) + " " + tx + " " + (yC - 7),
+          fill: "none", stroke: "#C0321F", "stroke-width": "2.3", "stroke-linecap": "round"
+        }, labSvg);
+        mk("polygon", {
+          points: (tx - 5) + "," + (yC - 11) + " " + (tx + 5) + "," + (yC - 11) + " " + tx + "," + (yC - 2),
+          fill: "#C0321F"
+        }, labSvg);
+        mk("rect", {
+          x: mx - 24, y: yC - 44, width: 48, height: 19, rx: 2,
+          fill: "rgba(192,50,31,.12)", stroke: "#C0321F", "stroke-width": "1.2"
+        }, labSvg);
+        mk("text", {
+          x: mx, y: yC - 31, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "11", fill: "#C0321F", "font-weight": "600"
+        }, labSvg).textContent = "进" + step.carryVal;
+      }
+
+
+      for(var k = 1; k <= slots; k++){
+        var xk = idxX(k);
+        var val = step.ans[k];
+        var isCur = (k === step.hiAns);
+        var isTargetCarry = (step.carryFrom > 0 && k === step.carryFrom + 1);
+        var isOver = (val >= 10);
+        var isTrim = (step.trimmedFrom > 0 && k >= step.trimmedFrom);
+
+        var fillC = isTrim ? "rgba(192,50,31,.06)"
+          : (isTargetCarry ? "rgba(192,50,31,.13)"
+          : (isCur ? (isOver ? "rgba(192,50,31,.12)" : "rgba(29,80,200,.14)") : "#FFFFFF"));
+        var strokeC = isTrim ? "#C0321F" : ((isOver || isTargetCarry) ? "#C0321F" : "#1D50C8");
+
+        mk("rect", {
+          x: xk, y: yC, width: cellW, height: cellH, rx: 2,
+          fill: fillC, stroke: strokeC,
+          "stroke-width": (isCur || isTargetCarry) ? "2.3" : "1.3",
+          "stroke-dasharray": isTrim ? "3 3" : ""
+        }, labSvg);
+        mk("text", {
+          x: xk + cellW / 2, y: yC + 28, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": val >= 10 ? "15.5" : "18",
+          fill: (isTrim || isOver || isTargetCarry) ? "#C0321F" : "#1D50C8",
+          "font-weight": "600", opacity: isTrim ? "0.45" : "1"
+        }, labSvg).textContent = String(val);
+
+        if(isTrim){
+          mk("line", {
+            x1: xk + 8, y1: yC + 35, x2: xk + cellW - 8, y2: yC + 9,
+            stroke: "#C0321F", "stroke-width": "1.8", "stroke-dasharray": "3 2"
+          }, labSvg);
+        }
+
+        mk("text", {
+          x: xk + cellW / 2, y: yC + cellH + 17, "text-anchor": "middle",
+          "font-family": "JetBrains Mono,monospace", "font-size": "9.8",
+          fill: (isCur || isTargetCarry) ? "#1D50C8" : "#6D736E"
+        }, labSvg).textContent = "ans[" + k + "]";
+      }
+    }
+
+    function renderLiveCode(step){
+      var lines = CODE_LINES[state.mode];
+      var hi = step.hiLines || [];
+      var cls = step.hiTone || "active";
+      var html = '<div class="live-code-head"><span>实时代码追踪</span><span>' + (state.mode === "add" ? "add()" : "mul()") + '</span></div>';
+      for(var i = 0; i < lines.length; i++){
+        var active = hi.indexOf(i) !== -1;
+        var escaped = lines[i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        html += '<div class="lc-line' + (active ? (" " + cls) : "") + '">' + escaped + '</div>';
+      }
+      liveCodeBox.innerHTML = html;
+    }
+
+    function renderCurrent(){
+      var step = state.steps[state.idx];
+      if(!step) return;
+
+      if(state.mode === "add") renderAdd(step);
+      else renderMul(step);
+
+      stagePhase.innerHTML = "<strong>" + (state.mode === "add" ? "高精度加法" : "高精度乘法") + "</strong> · " + step.phase;
+      carryPill.textContent = (state.mode === "add" ? "手里的进位t = " : "当前产生的进位= ") + step.regT;
+      carryPill.classList.remove("hot");
+      if(step.regHot){
+        void carryPill.offsetWidth;
+        carryPill.classList.add("hot");
+      }
+
+      explainTxt.textContent = step.explain;
+      explainBox.className = "explain-box" + (step.tone ? " " + step.tone : "");
+      renderLiveCode(step);
+      labStatus.textContent = "第" + state.idx + " / " + (state.steps.length - 1) + "步";
+
+      if(step.kind === "done"){
+        btnPlay.textContent = "再看一遍";
+        btnStep.disabled = true;
+        labStats.hidden = false;
+        stAns.textContent = state.aStr + " " + MODE_META[state.mode].sym + " " + state.bStr + "=" + step.resStr;
+        stLen.textContent = String(step.resStr.length) + "位";
+        stCarries.textContent = String(step.carryCount) + "次";
+        stConcl.textContent = step.concl;
+      } else {
+        btnStep.disabled = false;
+        labStats.hidden = true;
+        if(!state.playing) btnPlay.textContent = "播放";
+      }
+    }
+
+    function renderPresets(){
+      var meta = MODE_META[state.mode];
+      presetBar.innerHTML = "";
+      var lb = document.createElement("span");
+      lb.className = "preset-lb";
+      lb.textContent = "经典算例：";
+      presetBar.appendChild(lb);
+      meta.presets.forEach(function(p){
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (p.a === state.aStr && p.b === state.bStr ? " active" : "");
+        btn.textContent = p.label;
+        btn.addEventListener("click", function(){
+          inA.value = p.a;
+          inB.value = p.b;
+          loadProblem();
+        });
+        presetBar.appendChild(btn);
+      });
+    }
+
+    function loadProblem(){
+      stopPlay();
+      inputErr.textContent = "";
+      var meta = MODE_META[state.mode];
+      var a = cleanNum(inA.value);
+      var b = cleanNum(inB.value);
+
+      if(a === null || b === null){
+        inputErr.textContent = "请输入纯数字（0~9），不要带空格、负号或小数点。";
+        return;
+      }
+      if(a.length > meta.maxLen || b.length > meta.maxLen){
+        inputErr.textContent = "为了让每个格子都看得清清楚楚，" + (state.mode === "add" ? "加法" : "乘法") + "这里最多输入" + meta.maxLen + "位数字哦。";
+        return;
+      }
+
+      inA.value = a;
+      inB.value = b;
+      state.aStr = a;
+      state.bStr = b;
+      state.steps = (state.mode === "add") ? buildAddTrace(a, b) : buildMulTrace(a, b);
+      state.idx = 0;
+      renderPresets();
+      renderCurrent();
+    }
+
+    function switchMode(newMode){
+      stopPlay();
+      state.mode = newMode;
+      var meta = MODE_META[newMode];
+      modeTabs.forEach(function(t){
+        var act = (t.getAttribute("data-mode") === newMode);
+        t.classList.toggle("active", act);
+        t.setAttribute("aria-selected", act ? "true" : "false");
+      });
+      opSym.textContent = meta.sym;
+      labSubTitle.textContent = meta.sub;
+      inA.value = meta.defA;
+      inB.value = meta.defB;
+      state.aStr = meta.defA;
+      state.bStr = meta.defB;
+      loadProblem();
+    }
+
+    function stepForward(){
+      if(state.idx < state.steps.length - 1){
+        state.idx++;
+        renderCurrent();
+      }
+      if(state.idx >= state.steps.length - 1) stopPlay();
+    }
+
+    function scheduleNext(){
+      if(!state.playing) return;
+      state.timer = setTimeout(function(){
+        stepForward();
+        if(state.playing && state.idx < state.steps.length - 1) scheduleNext();
+      }, state.speed);
+    }
+
+    btnPlay.addEventListener("click", function(){
+      if(state.playing){ stopPlay(); return; }
+      if(state.idx >= state.steps.length - 1){
+        state.idx = 0;
+        renderCurrent();
+      }
+      if(reduce){
+        state.idx = state.steps.length - 1;
+        renderCurrent();
+        return;
+      }
+      state.playing = true;
+      btnPlay.textContent = "暂停";
+      stepForward();
+      if(state.playing && state.idx < state.steps.length - 1) scheduleNext();
+    });
+
+    btnStep.addEventListener("click", function(){ stopPlay(); stepForward(); });
+    btnReset.addEventListener("click", function(){ stopPlay(); state.idx = 0; renderCurrent(); });
+    btnApply.addEventListener("click", loadProblem);
+    [inA, inB].forEach(function(inp){
+      inp.addEventListener("keydown", function(e){ if(e.key === "Enter") loadProblem(); });
+    });
+    modeTabs.forEach(function(tab){
+      tab.addEventListener("click", function(){ switchMode(tab.getAttribute("data-mode")); });
+    });
+    speedBtns.forEach(function(sb){
+      sb.addEventListener("click", function(){
+        speedBtns.forEach(function(x){ x.classList.remove("active"); });
+        sb.classList.add("active");
+        state.speed = parseInt(sb.getAttribute("data-speed"), 10);
+      });
+    });
+
+    switchMode("add");
+  })();
+
+  
+
+
+  (function initCodeUI(){
+    var addTabs = document.querySelectorAll("[data-addtab]");
+    var pX0 = document.getElementById("panelAddX0");
+    var pFixed = document.getElementById("panelAddFixed");
+    var btnCopyAdd = document.getElementById("btnCopyAdd");
+
+    addTabs.forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var which = btn.getAttribute("data-addtab");
+        addTabs.forEach(function(b){ b.classList.toggle("active", b === btn); });
+        pX0.hidden = (which !== "x0");
+        pFixed.hidden = (which !== "fixed");
+        btnCopyAdd.setAttribute("data-copy", which === "x0" ? "codeAddX0" : "codeAddFixed");
+      });
+    });
+
+    document.querySelectorAll(".btn-copy").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var codeEl = document.getElementById(btn.getAttribute("data-copy"));
+        if(!codeEl) return;
+        var ta = document.createElement("textarea");
+        ta.value = codeEl.textContent;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          btn.textContent = "已复制";
+          btn.classList.add("copied");
+          setTimeout(function(){
+            btn.textContent = "复制代码";
+            btn.classList.remove("copied");
+          }, 1500);
+        } catch(e){
+          btn.textContent = "请手动复制";
+        }
+        document.body.removeChild(ta);
+      });
+    });
+  })();
+
+  
+
+
+  (function initP1009(){
+    var slider = document.getElementById("factSlider");
+    var lbl = document.getElementById("factLabel");
+    var badge = document.getElementById("factBadge");
+    var progFill = document.getElementById("factProgFill");
+    var btnPlay = document.getElementById("btnFactPlay");
+    var btnReset = document.getElementById("btnFactReset");
+    var curName = document.getElementById("factCurName");
+    var curLen = document.getElementById("factCurLen");
+    var curVal = document.getElementById("factCurVal");
+    var sumName = document.getElementById("factSumName");
+    var sumLen = document.getElementById("factSumLen");
+    var sumVal = document.getElementById("factSumVal");
+
+    var facts = [1n], sums = [0n];
+    var f = 1n, s = 0n;
+    for(var i = 1; i <= 50; i++){
+      f *= BigInt(i);
+      s += f;
+      facts.push(f);
+      sums.push(s);
+    }
+
+    const back=document.getElementById("factBack"),next=document.getElementById("factNext");
+    const equation=document.getElementById("factEquation");
+    let step=0,timer=null;
+    function stop(){
+      clearInterval(timer);
+      timer=null;
+      btnPlay.textContent=step===99?"重新播放":"播放";
+    }
+    function storageFor(value){
+      if(value<(1n<<15n))return "short";
+      if(value<(1n<<16n))return "unsigned short";
+      if(value<(1n<<31n))return "int";
+      if(value<(1n<<32n))return "unsigned int";
+      if(value<(1n<<63n))return "long long";
+      if(value<(1n<<64n))return "unsigned long long";
+      return "高精度数组";
+    }
+    function draw(){
+      const n=Math.floor(step/2)+1, adding=step%2===1;
+      const term=facts[n],total=sums[adding?n:n-1];
+      for(const row of document.querySelectorAll("#factLimits tbody tr")){
+        const limit=1n<<BigInt(row.dataset.bits);
+        for(const [index,value] of [term,total].entries()){
+          const cell=row.cells[index+1];
+          cell.textContent=value<limit?"可存":"超出";
+          cell.style.color=value<limit?"#276249":"#a23e22";
+        }
+      }
+      slider.value=n;
+      lbl.textContent="n = "+n;
+      equation.textContent=adding?"② 累加："+sums[n-1]+" + "+term+" = "+total:"① 求阶乘："+facts[n-1]+" × "+n+" = "+term;
+      curName.textContent=n+"!";
+      sumName.textContent=adding?"累加至"+n+"!":n===1?"初始值":"累加至"+(n-1)+"!";
+      for(const [v,node,len] of [[term,curVal,curLen],[total,sumVal,sumLen]]){
+        node.textContent=String(v);
+        len.textContent=String(v).length+"位 · "+storageFor(v);
+      }
+      curVal.closest(".fact-item").classList.toggle("current",!adding);
+      sumVal.closest(".fact-item").classList.toggle("current",adding);
+      badge.textContent="第"+n+"轮 · "+(adding?"累加":"求阶乘");
+      progFill.style.width=(step+1)+"%";
+      back.disabled=step===0;
+      next.disabled=step===99;
+      if(!timer)btnPlay.textContent=step===99?"重新播放":"播放";
+    }
+    function seek(position){stop();step=position;draw()}
+    back.onclick=()=>seek(Math.max(0,step-1));
+    next.onclick=()=>seek(Math.min(99,step+1));
+    btnReset.onclick=()=>seek(0);
+    slider.oninput=()=>seek(2*(Number(slider.value)-1));
+    btnPlay.onclick=()=>{
+      if(timer){stop();return}
+      if(step===99)seek(0);
+      btnPlay.textContent="暂停";
+      timer=setInterval(()=>{
+        step++;
+        if(step===99)stop();
+        draw();
+      },1400);
+    };
+    draw();
+  })();
+
+  
+
+
+  (function initProblemFilter(){
+    var filterBtns = document.querySelectorAll(".filter-btn");
+    var rows = document.querySelectorAll("#probList .prob-row");
+    filterBtns.forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var cat = btn.getAttribute("data-filter");
+        filterBtns.forEach(function(b){ b.classList.remove("active"); });
+        btn.classList.add("active");
+        rows.forEach(function(row){
+          var cats = (row.getAttribute("data-cat") || "").split(/\s+/);
+          row.hidden = (cat !== "all" && cats.indexOf(cat) === -1);
+        });
+      });
+    });
+  })();
+
+})();
+</script>
+<style>
+#editbar{position:fixed;right:14px;bottom:14px;z-index:9999;display:flex;gap:6px}#editbar button,#mdDialog button{background:#194d38;color:white;padding:8px 13px;border:0;border-radius:6px;cursor:pointer}body.mdPicking [data-md-id]:hover{outline:2px dashed #168454;cursor:text}#mdDialog{width:min(460px,88vw);border:1px solid #83998b;border-radius:12px;padding:20px}#mdDialog textarea{width:100%;min-height:7em;box-sizing:border-box;margin:10px 0}#mdDialog::backdrop{background:#0006}
+</style>
+<div id="editbar" hidden inert style="display:none!important"><button id="pickMD">编辑Markdown</button><button id="exportMD">导出HTML</button></div>
+<dialog id="mdDialog"><label for="mdInput"><strong>编辑文字或链接</strong></label><p>支持[文字](网址)、**粗体**和换行。</p><textarea id="mdInput"></textarea><p id="mdError" role="alert"></p><button id="applyMD">保存</button> <button id="cancelMD">取消</button></dialog>
+<script id="mdSaved" type="application/json">{"0":"ICPC入门讲义","1":"[01能存多少](#s01)","2":"[02怎么存](#s02)","3":"[03动画](#s03)","4":"[04代码模版](#s04)","5":"[05真题](#s05)","6":"[06习题](#s06)","8":"先看能存多少位→再学怎么存进数组→利用列竖式实现","11":"就搞定了。\n可一旦数字变长到几十上百位，普通整数类型当场就爆了。\n高精度没有什么难点，小学生都能学会，本质不过列竖式。","14":"学任何新东西，先搞清楚它到底有多大能耐。\nC++自带的整数类型最大容量是固定的，超过就会爆掉，算出来的答案变成莫名其妙的数字。\n而高精度数组就像STL里的vector，是弹性的，数组开多大，就能装下多少位。","23":"比赛常用\n","35":"互动A","50":"互动B","61":"10000位大约只占约39 KB，比一般比赛限制的512MB小得多！\n足够应付绝大多数的高精度题目。","62":"提醒","63":"：\n虽然内存能装下几十万位，但比赛里不是越长越好，还得看电脑算得快不快，平时几百位到几万位最常见。\n另外写乘法时，别随手把结果数组开成","64":"（一下子吃掉40 MB）\n开到两个数位数之和多一点（比如两个1万位数相乘，开","68":"既然知道了数组装得下，那问题来了。\n这么长一串数字，怎么读入，怎么处理才最好算？\n记住下面三个小窍门，后面写加法、乘法就很轻松了。","70":"先把大整数当字符串读入","71":"既然","72":"存不了大整数，就先用字符串","73":"把大整数当字符串读进来，再一个个拆开装进数组。","75":"倒着存入数组","77":"每一位天生对齐。","78":"算到最高位如果进位，直接在数组尾巴加一格就行，不用把前面的数字整体转移。","80":"0号格记长度","82":"顺手记下“一共有几位”。\n字符串里装的是字符","86":"演示小动画","91":"读入与输出模板","92":" scan()&print()","107":"加法与乘法动画","108":"数字已经倒着存进数组了，下面咱们直接观察一下列竖式的过程。\n点「播放」或「下一步」，看看格子里的数字是怎么相加、相乘、进位的。\n同时可以对照右下角亮起的那1~2行代码。","109":"竖式","117":"总结","118":"1234 + 5678 = 6912，一共4位，中间发生了2次进位。","127":"代码模版","128":"看懂了竖式，代码就是把刚才的每一步转写C++。\n整套模板统一开在全局区（默认初始化0），从1号格存数字、0号格记长度。","133":"存“当前进位”，结果长度先定为两数里较长的那个","141":"满十存余","144":"循环结束后回头看一眼：如果","145":"还是非零，就在数组尾巴多添一格","208":"提醒","210":" ①写定长循环版时，","214":"\n万一测试数据是","215":"，两个数的个位也都是0，程序会当场误判直接输出0。\n正确做法是像上面第28行那样，从高位扫完后如果一个非零数字都没见到","216":"，再输出","218":" ②如果要在循环里反复调用加法（尤其是用","220":"把旧数组清零，不然上次留下的数字会混进来。\n    ","224":"两个数相乘，结果的位数不会超过两数位数之和，先预设","227":"乘","228":"的结果累加到","235":"把最高位多余的","236":"砍掉，同时用","237":"保底留住最后一位","238":"高精度乘法模板","239":"mul()","281":"：\n两个1万位数相乘最多2万位，","282":"已经非常宽裕，不要随意地写成","286":"：\n算","287":"时，如果没写","288":"，会把最后一个0也删除，导致什么都不输出。","291":"：\n因为代码里用的是","292":"，如果同一道题里要反复算乘法，每次调用前一定先","294":"小扩展：什么时候用「大数×普通整数（mul_low）」更省事？","297":"，没必要把它也拆成数组去跑两层循环。\n直接把大数每一位乘上这个普通整数，再加上手里的进位","298":"，最后把剩下的进位一位位添到尾巴上就行——代码更短，跑得还更快！","299":"大数×普通整数","300":"mul_low()乘数是普通int时直接用它","315":"真题实战","316":"模板看十遍不如自己交一遍。\n先用下面两道热身题找手感，再拿下NOIP经典真题「阶乘之和」。","317":"A","318":"[在vjudge打开↗](https://vjudge.net/contest/874281#problem/A)","319":"P1601 A+B Problem（高精）","320":"纯高精度加法模板题\n把上面的","321":"默写一遍直接通过，注意顺手测一下","322":"和","324":"B","325":"[在vjudge打开↗](https://vjudge.net/contest/874281#problem/B)","326":"P1303 A×B Problem","327":"纯高精度乘法模板题\n把上面的","328":"敲一遍交上去，重点体验一下乘以0时保底留1位的作用。","329":"D","330":"P1009 [NOIP1998普及组]阶乘之和","331":"[在vjudge打开↗](https://vjudge.net/contest/874281#problem/D)","345":"思路：滚雪球","347":"千万别每次从1直接乘到","348":"！准备两个数组：","366":"unsigned long long已经装爆了！高精度还可以","374":"P1009阶乘之和·完整AC代码","414":"C","415":"P1255数楼梯（补充实战）","416":"[在vjudge打开↗](https://vjudge.net/contest/874281#problem/C)","417":"一次能走1级或2级台阶，问走到第N级有几种走法。\n其实就是斐波那契数列","419":"，结果足足有1000多位，远远超过","420":"。\n所以直接套高精度加法配3个数组轮流倒腾（滚动数组）就能稳稳过关！","422":"习题与思路","423":"按从上到下的顺序刷最顺手。\n先把前两道模板题独立敲熟，再刷两道实战题，最后留一道进阶题等学完快速幂回头挑战。","424":"A","425":"P1601 A+B Problem（高精）","426":"照着4.1的add()独立默写，顺手测一下0+0","429":"[打开题面↗](https://vjudge.net/contest/874281#problem/A)","430":"B","431":"P1303 A×B Problem","432":"照着4.2的mul()默写，重点防住乘以0变空白","435":"[打开题面↗](https://vjudge.net/contest/874281#problem/B)","436":"C","437":"P1255数楼梯","438":"就是斐波那契数列，拿3个数组轮流做高精度加法","441":"[打开题面↗](https://vjudge.net/contest/874281#problem/C)","442":"D","443":"P1009 [NOIP1998普及组]阶乘之和","444":"滚雪球维护当前阶乘和总和，高精加乘组合","447":"[打开题面↗](https://vjudge.net/contest/874281#problem/D)","448":"E","449":"P1591阶乘数码","450":"算出大数n!后，扫一遍数组中某个数字出现了几次","453":"[打开题面↗](https://vjudge.net/contest/874281#problem/E)","454":"F","455":"P1045 [NOIP2003普及组]麦森数","456":"进阶挑战：只保留末500位+快速幂，学完快速幂再来刷","459":"[打开题面↗](https://vjudge.net/contest/874281#problem/F)","462":"试错","464":"把大整数当字符串先读进来","465":"记总位数\n","473":"：\n对应位加进位","474":"，留个进十","475":"加法扫完别忘检查\n","477":"：\n","478":"累加进","479":"乘法满十往","482":"把最高位多余的零砍掉","484":"字符搬进数组时忘了减","487":"就卡了","490":"多次复用结果数组，忘了先","492":"结果数组开太大，占爆内存","493":"咕噜咕噜咕噜咕噜咕噜"}</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const clean=document.documentElement.cloneNode(true);
+const key='lecture-md-v1:'+location.pathname;
+let edits=JSON.parse($('mdSaved').textContent);
+try{Object.assign(edits,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+const menu=document.getElementById('chapterMenu');
+const wide=matchMedia('(min-width:901px)');
+function sizeMenu(){menu.open=wide.matches}
+sizeMenu();
+wide.addEventListener('change',sizeMenu);
+menu.addEventListener('click',event=>{
+ if(event.target.closest('a')&&!wide.matches&&!document.body.classList.contains('mdPicking'))menu.open=false;
+});
+const targets=[];
+for(const el of document.querySelectorAll('[data-md-id]')) targets[Number(el.dataset.mdId)]=el;
+function url(value){
+ const u=new URL(value,document.baseURI);
+ if(!value.trim()||!(['https:','http:','mailto:'].includes(u.protocol)||value.startsWith('#')))throw Error('请输入有效的网址或 #章节链接。');
+ return value;
+}
+function render(el,source){
+ const anchor=el.closest('a');
+ if(anchor){
+ const match=source.match(/^\[([^\]]*)\]\((.+)\)$/s);
+ if(!match)throw Error('请使用 [文字](网址) 格式编辑这个链接。');
+ anchor.setAttribute('href',url(match[2]));el.textContent=match[1];return;
+ }
+ const f=document.createDocumentFragment();
+ for(const part of source.split(/(\[[^\]\n]+\]\([^\s)]+\)|\*\*[^*\n]+\*\*|\n)/g)){
+ if(part.startsWith('[')&&part.endsWith(')')&&part.includes('](')){const i=part.indexOf('](');const a=document.createElement('a');a.setAttribute('href',url(part.slice(i+2,-1)));a.textContent=part.slice(1,i);f.append(a)}
+ else if(part.startsWith('**')&&part.endsWith('**')&&part.length>4){const b=document.createElement('strong');b.textContent=part.slice(2,-2);f.append(b)}
+ else if(part==='\n')f.append(document.createElement('br'));else f.append(part);
+ }
+ el.replaceChildren(f);
+}
+for(const [i,s] of Object.entries(edits)){if(targets[i])try{render(targets[i],s)}catch{}}
+let active;
+$('pickMD').onclick=()=>{const on=document.body.classList.toggle('mdPicking');$('pickMD').textContent=on?'点选文字或链接 · 退出':'编辑 Markdown'};
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-md-id]');
+ if(!el||!document.body.classList.contains('mdPicking'))return;
+ e.preventDefault();e.stopImmediatePropagation();active=el;
+ const a=el.closest('a');
+ $('mdInput').value=edits[el.dataset.mdId]??(a?'['+el.textContent+']('+a.getAttribute('href')+')':el.textContent);
+ $('mdError').textContent='';$('mdDialog').showModal();$('mdInput').focus();
+},true);
+$('cancelMD').onclick=()=>$('mdDialog').close();
+$('applyMD').onclick=()=>{
+ const s=$('mdInput').value;
+ try{if(!s.trim())throw Error('请保留一些文字，以便下次点选。');render(active,s)}catch(e){$('mdError').textContent=e.message;return}
+ edits[active.dataset.mdId]=s;
+ try{localStorage.setItem(key,JSON.stringify(edits))}catch{alert('此浏览器无法保存，请导出 HTML 保留修改。')}
+ $('mdDialog').close();
+};
+$('exportMD').onclick=()=>{
+ clean.querySelector('#mdSaved').textContent=JSON.stringify(edits).replace(/</g,'\\u003c');
+ const blob=new Blob(['<!DOCTYPE html>\n',clean.outerHTML,'\n'],{type:'text/html;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='高精度算法讲义.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+const original=document.createElement('script');original.textContent=$('lessonScript').textContent;document.body.append(original);
+})();
+</script></body></html>
